@@ -395,105 +395,114 @@ impl RuntimeManager {
         find_executable("umu-run")
     }
 
-    fn host_architecture_check() -> RuntimeCheck { 
+    fn host_architecture_check() -> RuntimeCheck {
+        let arch = env::consts::ARCH;
+        let (level, detail) = match arch {
+            "x86_64" => (
+                CheckLevel::Ready,
+                "Arquitetura x86_64 detectada. É a plataforma-alvo mais comum para os runtimes Bedrock/Proton no Linux.".to_string(),
+            ),
+            "aarch64" => (
+                CheckLevel::Warning,
+                "ARM64 detectado. A execução pode exigir tradução x86_64 e um runtime compatível; ainda não é considerada validada pelo MineLaucher.".to_string(),
+            ),
+            _ => (
+                CheckLevel::Blocked,
+                format!("Arquitetura {arch} não possui suporte validado pelo MineLaucher."),
+            ),
+        };
+        RuntimeCheck { name: "Arquitetura da CPU", level, detail }
+    }
 
-    let arch = env::consts::ARCH;
-    let (level, detail) = match arch {
-        "x86_64" => (
-            CheckLevel::Ready,
-            "Arquitetura x86_64 detectada. É a plataforma-alvo mais comum para os runtimes Bedrock/Proton no Linux.".to_string(),
-        ),
-        "aarch64" => (
-            CheckLevel::Warning,
-            "ARM64 detectado. A execução pode exigir tradução x86_64 e um runtime compatível; ainda não é considerada validada pelo MineLaucher.".to_string(),
-        ),
-        _ => (
-            CheckLevel::Blocked,
-            format!("Arquitetura {arch} não possui suporte validado pelo MineLaucher."),
-        ),
-    };
-    RuntimeCheck { name: "Arquitetura da CPU", level, detail }
-}
-
-    fn distribution_check() -> RuntimeCheck { 
-    match crate::platform::distro::LinuxDistribution::detect() {
-        Some(distro) => {
-            let managers = if distro.available_package_managers.is_empty() {
-                "nenhum gerenciador conhecido detectado".to_string()
-            } else {
-                distro.available_package_managers.iter()
-                    .map(|manager| format!("{manager:?}").to_lowercase())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            };
-            RuntimeCheck {
+    fn distribution_check() -> RuntimeCheck {
+        match crate::platform::distro::LinuxDistribution::detect() {
+            Some(distro) => {
+                let managers = if distro.available_package_managers.is_empty() {
+                    "nenhum gerenciador conhecido detectado".to_string()
+                } else {
+                    distro.available_package_managers.iter()
+                        .map(|manager| format!("{manager:?}").to_lowercase())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                };
+                RuntimeCheck {
+                    name: "Distribuição Linux",
+                    level: CheckLevel::Ready,
+                    detail: format!(
+                        "{} (ID: {}, base: {}). Gerenciadores detectados: {}. O MineLaucher não instala pacotes automaticamente.",
+                        distro.name,
+                        distro.id,
+                        if distro.id_like.is_empty() {
+                            "não informada".to_string()
+                        } else {
+                            distro.id_like.join(", ")
+                        },
+                        managers
+                    ),
+                }
+            }
+            None => RuntimeCheck {
                 name: "Distribuição Linux",
+                level: CheckLevel::Warning,
+                detail: "Não foi possível ler /etc/os-release. A verificação de compatibilidade da distribuição ficou incompleta.".to_string(),
+            },
+        }
+    }
+
+    fn vulkan_driver_check() -> RuntimeCheck {
+        let tool = find_executable("vulkaninfo");
+        let manifests = [
+            Path::new("/usr/share/vulkan/icd.d"),
+            Path::new("/etc/vulkan/icd.d"),
+            Path::new("/usr/local/share/vulkan/icd.d"),
+        ];
+        let manifest_paths = manifests.iter()
+            .filter(|directory| directory.is_dir())
+            .flat_map(|directory| fs::read_dir(directory).into_iter().flatten())
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.is_file()
+                    && path.extension().is_some_and(|extension| extension == "json")
+            })
+            .collect::<Vec<_>>();
+
+        match (tool, manifest_paths.is_empty()) {
+            (Some(path), false) => RuntimeCheck {
+                name: "Vulkan",
                 level: CheckLevel::Ready,
                 detail: format!(
-                    "{} (ID: {}, base: {}). Gerenciadores detectados: {}. O MineLaucher não instala pacotes automaticamente.",
-                    distro.name,
-                    distro.id,
-                    if distro.id_like.is_empty() { "não informada".to_string() } else { distro.id_like.join(", ") },
-                    managers
+                    "Ferramenta vulkaninfo encontrada em {} e {} manifesto(s) ICD localizado(s). Isso é uma verificação preliminar; a capacidade real da GPU ainda precisa ser testada.",
+                    path.display(),
+                    manifest_paths.len()
                 ),
-            }
+            },
+            (Some(path), true) => RuntimeCheck {
+                name: "Vulkan",
+                level: CheckLevel::Warning,
+                detail: format!(
+                    "vulkaninfo existe em {}, mas nenhum manifesto ICD foi encontrado nos diretórios padrão. Verifique a instalação do driver Vulkan.",
+                    path.display()
+                ),
+            },
+            (None, false) => RuntimeCheck {
+                name: "Vulkan",
+                level: CheckLevel::Warning,
+                detail: format!(
+                    "{} manifesto(s) ICD encontrado(s), mas vulkaninfo não está no PATH. A ferramenta de diagnóstico está ausente; isso não prova que Vulkan esteja indisponível.",
+                    manifest_paths.len()
+                ),
+            },
+            (None, true) => RuntimeCheck {
+                name: "Vulkan",
+                level: CheckLevel::Warning,
+                detail: "Não foram encontrados vulkaninfo nem manifestos ICD nos diretórios padrão. O driver gráfico precisa ser verificado no sistema.".to_string(),
+            },
         }
-        None => RuntimeCheck {
-            name: "Distribuição Linux",
-            level: CheckLevel::Warning,
-            detail: "Não foi possível ler /etc/os-release. A verificação de compatibilidade da distribuição ficou incompleta.".to_string(),
-        },
     }
-}
 
-    fn vulkan_driver_check() -> RuntimeCheck { 
-    let tool = find_executable("vulkaninfo");
-    let manifests = [
-        Path::new("/usr/share/vulkan/icd.d"),
-        Path::new("/etc/vulkan/icd.d"),
-        Path::new("/usr/local/share/vulkan/icd.d"),
-    ];
-    let manifest_paths = manifests.iter()
-        .filter(|directory| directory.is_dir())
-        .flat_map(|directory| fs::read_dir(directory).into_iter().flatten())
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "json"))
-        .collect::<Vec<_>>();
-
-    match (tool, manifest_paths.is_empty()) {
-        (Some(path), false) => RuntimeCheck {
-            name: "Vulkan",
-            level: CheckLevel::Ready,
-            detail: format!(
-                "Ferramenta vulkaninfo encontrada em {} e {} manifesto(s) ICD localizado(s). Isso é uma verificação preliminar; a capacidade real da GPU ainda precisa ser testada.",
-                path.display(), manifest_paths.len()
-            ),
-        },
-        (Some(path), true) => RuntimeCheck {
-            name: "Vulkan",
-            level: CheckLevel::Warning,
-            detail: format!(
-                "vulkaninfo existe em {}, mas nenhum manifesto ICD foi encontrado nos diretórios padrão. Verifique a instalação do driver Vulkan.",
-                path.display()
-            ),
-        },
-        (None, false) => RuntimeCheck {
-            name: "Vulkan",
-            level: CheckLevel::Warning,
-            detail: format!(
-                "{} manifesto(s) ICD encontrado(s), mas vulkaninfo não está no PATH. A ferramenta de diagnóstico está ausente; isso não prova que Vulkan esteja indisponível.",
-                manifest_paths.len()
-            ),
-        },
-        (None, true) => RuntimeCheck {
-            name: "Vulkan",
-            level: CheckLevel::Warning,
-            detail: "Não foram encontrados vulkaninfo nem manifestos ICD nos diretórios padrão. O driver gráfico precisa ser verificado no sistema.".to_string(),
-        },
-    }
-}
-
-fn build_launch_plan(&self, edition: GameEdition) -> Result<LaunchPlan, String> {
+    /// Creates an UMU process description without executing it.
+    /// This is intentionally not an authorization check.
+    fn build_launch_plan(&self, edition: GameEdition) -> Result<LaunchPlan, String> {
         let report = self.inspect(edition);
         report.launch_plan.ok_or_else(|| {
             "Não foi possível preparar o comando: verifique UMU e o executável local.".to_string()
