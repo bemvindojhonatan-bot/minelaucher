@@ -1,3 +1,7 @@
+mod core;
+mod platform;
+mod ui;
+
 use adw::prelude::*;
 use gtk::prelude::*;
 
@@ -17,7 +21,7 @@ fn build_ui(app: &adw::Application) {
         .build();
 
     let status = gtk::Label::builder()
-        .label("Ambiente nativo inicializado. O motor do launcher será conectado aqui.")
+        .label("Núcleo Linux carregado. A interface será desenvolvida separadamente.")
         .wrap(true)
         .justify(gtk::Justification::Center)
         .build();
