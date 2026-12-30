@@ -11,6 +11,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use super::download::{DownloadConfig, DownloadManager};
 use super::installation::{detect_bedrock_environment, InstallStatus};
 use super::paths::LauncherPaths;
 
@@ -210,6 +211,21 @@ impl RuntimeManager {
 
     pub fn inspect(&self, edition: GameEdition) -> RuntimeReport {
         let mut checks = Vec::new();
+
+        // Construct the shared HTTP client without starting network activity.
+        // Official package URLs and checksums must come from a verified catalog.
+        checks.push(match DownloadManager::new(DownloadConfig::default()) {
+            Ok(_) => RuntimeCheck {
+                name: "Motor de downloads",
+                level: CheckLevel::Ready,
+                detail: "Cliente HTTP inicializado com limite de 4 transferências simultâneas. Nenhum arquivo foi baixado; o catálogo oficial de pacotes ainda precisa ser configurado.".to_string(),
+            },
+            Err(error) => RuntimeCheck {
+                name: "Motor de downloads",
+                level: CheckLevel::Blocked,
+                detail: format!("Não foi possível inicializar o cliente de downloads: {error}"),
+            },
+        });
 
         // Host checks come first so missing game files do not hide a host that
         // cannot run the selected compatibility engine at all.
