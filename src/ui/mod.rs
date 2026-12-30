@@ -105,7 +105,7 @@ pub fn build_ui(app: &adw::Application) {
         window, .shell { background: #090811; color: #f7f2ff; }
         .sidebar {
             background: linear-gradient(180deg, #171126 0%, #100d1b 58%, #0c0b14 100%);
-            border-right: 1px solid #33234c; min-width: 178px; padding: 18px 12px;
+            border-right: 1px solid #33234c; min-width: 164px; padding: 16px 10px;
         }
         .logo { color: #fffaff; font-size: 17px; font-weight: 950; letter-spacing: .5px; }
         .logo-mark {
@@ -116,7 +116,7 @@ pub fn build_ui(app: &adw::Application) {
         .logo-sub { color: #a99abc; font-size: 9px; font-weight: 850; letter-spacing: 2.1px; }
         .nav-caption { color: #756987; font-size: 9px; font-weight: 900; letter-spacing: 1.8px; margin: 28px 10px 9px; }
         .nav-button {
-            min-height: 39px; border-radius: 10px; margin: 2px 0; padding: 0 10px;
+            min-height: 37px; border-radius: 11px; margin: 2px 0; padding: 0 10px;
             background: transparent; color: #a99ebd; border: 1px solid transparent;
             font-size: 13px; font-weight: 750; text-align: left;
         }
@@ -129,9 +129,9 @@ pub fn build_ui(app: &adw::Application) {
         .main {
             background: radial-gradient(ellipse at 78% 0%, #21153b 0%, transparent 36%),
                         radial-gradient(ellipse at 5% 80%, #17102a 0%, transparent 40%), #0c0a13;
-            padding: 20px 24px 16px;
+            padding: 18px 22px 14px;
         }
-        .topbar { min-height: 52px; margin-bottom: 6px; }
+        .topbar { min-height: 48px; margin-bottom: 4px; }
         .overline { color: #bd91ff; font-size: 9px; font-weight: 950; letter-spacing: 2.2px; }
         .top-title { color: #fbf8ff; font-size: 17px; font-weight: 900; }
         .profile-button, .quiet-button {
@@ -140,13 +140,13 @@ pub fn build_ui(app: &adw::Application) {
         }
         .profile-button:hover, .quiet-button:hover { background: #302044; border-color: #8a5ac5; }
         .page { padding-bottom: 8px; }
-        .page-title { color: #fffaff; font-size: 26px; font-weight: 950; letter-spacing: -0.5px; }
+        .page-title { color: #fffaff; font-size: 25px; font-weight: 950; letter-spacing: -0.5px; }
         .page-subtitle { color: #a69ab7; font-size: 13px; margin-top: -15px; }
         .hero {
             background: radial-gradient(ellipse at 83% 45%, #7142a7 0%, transparent 25%),
                         linear-gradient(115deg, #35204f 0%, #241936 48%, #17182c 100%);
-            border: 1px solid #76539b; border-radius: 24px; padding: 21px 23px;
-            min-height: 135px; box-shadow: 0 18px 48px rgba(0,0,0,.28);
+            border: 1px solid #76539b; border-radius: 22px; padding: 20px 22px;
+            min-height: 128px; box-shadow: 0 18px 48px rgba(0,0,0,.28);
         }
         .hero-tag {
             color: #e0c2ff; background: rgba(190,139,255,.12); border: 1px solid rgba(207,168,255,.22);
@@ -157,8 +157,8 @@ pub fn build_ui(app: &adw::Application) {
         .section-heading { color: #f5efff; font-size: 14px; font-weight: 900; margin-top: 7px; }
         .content-card {
             background: linear-gradient(145deg, #1d1729, #14111d);
-            border: 1px solid #3b2d50; border-radius: 18px;
-            padding: 14px; min-height: 112px; box-shadow: 0 10px 26px rgba(0,0,0,.18);
+            border: 1px solid #3b2d50; border-radius: 16px;
+            padding: 13px; min-height: 104px; box-shadow: 0 10px 26px rgba(0,0,0,.18);
         }
         .content-card:hover { border-color: #9a68d2; background: linear-gradient(145deg, #281d39, #191323); }
         .tag {
@@ -169,7 +169,7 @@ pub fn build_ui(app: &adw::Application) {
         .muted { color: #a99fb8; font-size: 12px; }
         .footer {
             background: linear-gradient(90deg, #171222, #100e19);
-            border-top: 1px solid #39284f; padding: 9px 14px; min-height: 64px;
+            border-top: 1px solid #39284f; padding: 8px 12px; min-height: 58px;
         }
         .status-pill {
             background: #191523; border: 1px solid #3d304f; border-radius: 12px; padding: 10px 14px;
@@ -178,7 +178,7 @@ pub fn build_ui(app: &adw::Application) {
         .play-button {
             background: linear-gradient(110deg, #a35cf5, #7544d8);
             color: white; border: 1px solid #c49aff; border-radius: 14px;
-            min-width: 145px; min-height: 40px; font-size: 12px; font-weight: 950;
+            min-width: 132px; min-height: 38px; font-size: 12px; font-weight: 950;
             box-shadow: 0 5px 22px rgba(142,82,226,.28);
         }
         .play-button:hover { background: linear-gradient(110deg, #b777ff, #8958ed); }
@@ -193,6 +193,14 @@ pub fn build_ui(app: &adw::Application) {
             background: #171321; border: 1px solid #3b2d50; color: #f4edff;
         }
         scrolledwindow { background: transparent; }
+        .page-scroll { background: transparent; border: 0; }
+        .page-scroll > undershoot.top, .page-scroll > undershoot.bottom { background: transparent; }
+        .page-scroll scrollbar slider { background: #594273; border-radius: 99px; min-width: 5px; min-height: 5px; }
+        .page-scroll scrollbar slider:hover { background: #a878e8; }
+        .nav-button:focus-visible, button:focus-visible, entry:focus-visible {
+            outline: 2px solid #bd91ff; outline-offset: 2px;
+        }
+        .hero, .content-card, .status-pill { transition: background 160ms ease, border-color 160ms ease; }
     "#);
     if let Some(display) = gtk::gdk::Display::default() {
         gtk::style_context_add_provider_for_display(
@@ -314,7 +322,13 @@ pub fn build_ui(app: &adw::Application) {
     topbar.append(&search);
     topbar.append(&profile);
     main.append(&topbar);
-    main.append(&stack);
+    let page_scroll = gtk::ScrolledWindow::new();
+    page_scroll.add_css_class("page-scroll");
+    page_scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    page_scroll.set_hexpand(true);
+    page_scroll.set_vexpand(true);
+    page_scroll.set_child(Some(&stack));
+    main.append(&page_scroll);
 
     let footer = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     footer.add_css_class("footer");
