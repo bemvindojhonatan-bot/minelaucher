@@ -385,6 +385,20 @@ mod tests {
     }
 
     #[test]
+    fn umu_probe_accepts_a_successful_cli_response() {
+        if Path::new("/bin/true").exists() {
+            assert!(probe_umu(Path::new("/bin/true")).is_ok());
+        }
+    }
+
+    #[test]
+    fn umu_probe_rejects_a_failing_cli_response() {
+        if Path::new("/bin/false").exists() {
+            assert!(probe_umu(Path::new("/bin/false")).is_err());
+        }
+    }
+
+    #[test]
     fn runtime_files_do_not_claim_license_verification() {
         let report = RuntimeReport {
             edition: GameEdition::Trial,
