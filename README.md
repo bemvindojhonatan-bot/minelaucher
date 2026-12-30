@@ -8,7 +8,10 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Interface GTK4 com tema escuro violeta e navegação entre Launcher, Addons, MCPDL e CurseForge.
 - Seleção dos perfis de avaliação e completo, com diretórios separados.
 - Diagnóstico local de UMU/Proton, executável do jogo, Vulkan e integração legada.
+- Preparação e visualização de um plano de execução UMU, sem iniciar o jogo antes da validação de acesso.
+- Prefixos Wine separados por edição (`prefixes/trial` e `prefixes/full`).
 - Descoberta somente leitura de executáveis locais; a presença do arquivo não comprova licença.
+- Busca do UMU gerenciado em `runtime/umu/umu-run`, com fallback para `umu-run` no PATH.
 - Detecção do aplicativo BedrockOnLinux instalado via Flatpak.
 - Ação **Jogar** inicia o BedrockOnLinux quando ele está instalado.
 - Pastas de configuração, dados e cache seguem os diretórios XDG.
@@ -64,5 +67,12 @@ Os arquivos de cada perfil devem ficar em:
 
 - `~/.local/share/minelaucher/games/trial/`
 - `~/.local/share/minelaucher/games/full/`
+
+Os prefixos independentes ficam em:
+
+- `~/.local/share/minelaucher/prefixes/trial/`
+- `~/.local/share/minelaucher/prefixes/full/`
+
+O runtime UMU poderá ser gerenciado pelo launcher em `~/.local/share/minelaucher/runtime/umu/umu-run`; enquanto não houver uma instalação gerenciada, o diagnóstico procura `umu-run` no `PATH`.
 
 Opcionalmente, o executável de cada perfil pode ser definido pelas variáveis `MINELAUCHER_TRIAL_EXE` ou `MINELAUCHER_FULL_EXE`. O diagnóstico procura `Minecraft.Windows.exe` ou `Minecraft.exe` e não verifica direitos de acesso.
