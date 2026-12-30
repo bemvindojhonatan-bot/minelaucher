@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::env;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -256,16 +256,11 @@ impl RuntimeManager {
 
         let launch_plan = match (&umu_run, umu_works, &game_executable) {
             (Some(program), true, Some(executable)) => {
-                let working_directory = executable.parent()
-                    .unwrap_or_else(|| Path::new("."))
-                    .to_path_buf();
-                let wine_prefix = self.prefix_dir(edition);
-                let mut environment = BTreeMap::new();
-                environment.insert(OsString::from("GAMEID"), OsString::from("umu-default"));
-                environment.insert(OsString::from("PROTON_VERB"), OsString::from("run"));
-                environment.insert(
-                    OsString::from("WINEPREFIX"),
-                    wine_prefix.as_os_str().to_owned(),
+                let plan = build_launch_plan(
+                    program,
+                    executable,
+                    edition,
+                    self.prefix_dir(edition),
                 );
 
                 checks.push(RuntimeCheck {
@@ -274,18 +269,11 @@ impl RuntimeManager {
                     detail: format!(
                         "Comando preparado para {}. Prefixo exclusivo: {}. Ainda não foi executado.",
                         edition.title(),
-                        wine_prefix.display()
+                        plan.wine_prefix.display()
                     ),
                 });
 
-                Some(LaunchPlan {
-                    program: program.clone(),
-                    arguments: vec![executable.as_os_str().to_owned()],
-                    working_directory,
-                    environment,
-                    wine_prefix,
-                    edition,
-                })
+                Some(plan)
             }
             _ => {
                 checks.push(RuntimeCheck {
@@ -384,6 +372,35 @@ impl RuntimeManager {
 
         let root = self.edition_dir(edition);
         find_game_file(&root)
+    }
+}
+
+fn build_launch_plan(
+    program: &Path,
+    executable: &Path,
+    edition: GameEdition,
+    wine_prefix: PathBuf,
+) -> LaunchPlan {
+    let working_directory = executable
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .to_path_buf();
+
+    let mut environment = BTreeMap::new();
+    environment.insert(OsString::from("GAMEID"), OsString::from("umu-default"));
+    environment.insert(OsString::from("PROTON_VERB"), OsString::from("run"));
+    environment.insert(
+        OsString::from("WINEPREFIX"),
+        wine_prefix.as_os_str().to_owned(),
+    );
+
+    LaunchPlan {
+        program: program.to_path_buf(),
+        arguments: vec![executable.as_os_str().to_owned()],
+        working_directory,
+        environment,
+        wine_prefix,
+        edition,
     }
 }
 
@@ -513,25 +530,32 @@ mod tests {
 
     #[test]
     fn launch_plan_uses_documented_umu_environment() {
-        let paths = temporary_paths("launch-plan");
-        let manager = RuntimeManager::new(paths.clone());
-        let game = paths.data_dir.join("games/trial/Minecraft.Windows.exe");
-        fs::create_dir_all(game.parent().unwrap()).unwrap();
-        fs::write(&game, b"fixture").unwrap();
+        let executable = Path::new("/tmp/Minecraft.Windows.exe");
+        let prefix = PathBuf::from("/tmp/minelaucher/prefixes/trial");
+        let plan = build_launch_plan(
+            Path::new("/usr/bin/umu-run"),
+            executable,
+            GameEdition::Trial,
+            prefix.clone(),
+        );
 
-        // Build the plan directly through its constructor helper's inputs:
-        // the runtime report itself still requires a working UMU installation.
-        let prefix = manager.prefix_dir(GameEdition::Trial);
-        let mut env = BTreeMap::new();
-        env.insert(OsString::from("GAMEID"), OsString::from("umu-default"));
-        env.insert(OsString::from("PROTON_VERB"), OsString::from("run"));
-        env.insert(OsString::from("WINEPREFIX"), prefix.as_os_str().to_owned());
-
-        assert_eq!(env.get("GAMEID"), Some(&OsString::from("umu-default")));
-        assert_eq!(env.get("PROTON_VERB"), Some(&OsString::from("run")));
-        assert_eq!(env.get("WINEPREFIX"), Some(&prefix.as_os_str().to_owned()));
-
-        let _ = fs::remove_dir_all(paths.data_dir.parent().unwrap());
+        assert_eq!(plan.program, PathBuf::from("/usr/bin/umu-run"));
+        assert_eq!(plan.arguments, vec![OsString::from("/tmp/Minecraft.Windows.exe")]);
+        assert_eq!(plan.working_directory, PathBuf::from("/tmp"));
+        assert_eq!(
+            plan.environment.get(OsStr::new("GAMEID")),
+            Some(&OsString::from("umu-default"))
+        );
+        assert_eq!(
+            plan.environment.get(OsStr::new("PROTON_VERB")),
+            Some(&OsString::from("run"))
+        );
+        assert_eq!(
+            plan.environment.get(OsStr::new("WINEPREFIX")),
+            Some(&prefix.as_os_str().to_owned())
+        );
+        assert!(plan.command_preview().contains("umu-run"));
+        assert_eq!(plan.edition, GameEdition::Trial);
     }
 
     #[test]
