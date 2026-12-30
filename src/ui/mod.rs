@@ -301,7 +301,7 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
     hero.append(&label("MOTOR INDEPENDENTE • BEDROCK", "hero-tag"));
     hero.append(&label("Um só launcher. Dois perfis de jogo.", "hero-title"));
     let copy = label(
-        "Os perfis de avaliação e completo usam pastas e prefixos separados. O diagnóstico é local e não instala o jogo nem altera o BedrockOnLinux.",
+        "Os perfis de avaliação e completo usam pastas separadas. O diagnóstico é local e não instala o jogo nem altera o BedrockOnLinux.",
         "hero-copy",
     );
     copy.set_wrap(true);
@@ -424,6 +424,7 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
                 check.name
             )));
             heading.set_xalign(0.0);
+            heading.set_selectable(true);
             heading.add_css_class(match check.level {
                 crate::core::runtime::CheckLevel::Ready => "check-ready",
                 crate::core::runtime::CheckLevel::Warning => "check-warning",
@@ -434,6 +435,7 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
             let detail = gtk::Label::new(Some(&check.detail));
             detail.set_wrap(true);
             detail.set_xalign(0.0);
+            detail.set_selectable(true);
             detail.add_css_class("muted");
             row.append(&heading);
             row.append(&detail);
@@ -443,6 +445,7 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
         let summary = gtk::Label::new(Some(report.summary()));
         summary.set_wrap(true);
         summary.set_xalign(0.0);
+        summary.set_selectable(true);
         summary.add_css_class("diagnostic-summary");
         results_for_diagnose.append(&summary);
 
@@ -451,6 +454,7 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
         ));
         security.set_wrap(true);
         security.set_xalign(0.0);
+        security.set_selectable(true);
         security.add_css_class("muted");
         results_for_diagnose.append(&security);
     });
