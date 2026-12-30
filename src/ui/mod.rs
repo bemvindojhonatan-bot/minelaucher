@@ -105,18 +105,18 @@ pub fn build_ui(app: &adw::Application) {
         window, .shell { background: #090811; color: #f7f2ff; }
         .sidebar {
             background: linear-gradient(180deg, #171126 0%, #100d1b 58%, #0c0b14 100%);
-            border-right: 1px solid #33234c; min-width: 218px; padding: 26px 16px;
+            border-right: 1px solid #33234c; min-width: 178px; padding: 18px 12px;
         }
-        .logo { color: #fffaff; font-size: 21px; font-weight: 950; letter-spacing: 1px; }
+        .logo { color: #fffaff; font-size: 17px; font-weight: 950; letter-spacing: .5px; }
         .logo-mark {
             background: linear-gradient(145deg, #d3a5ff 0%, #9255f5 45%, #5130a7 100%);
             color: white; border: 1px solid #d5b6ff; border-radius: 15px;
-            min-width: 48px; min-height: 48px; font-size: 21px; font-weight: 950;
+            min-width: 38px; min-height: 38px; font-size: 17px; font-weight: 950;
         }
         .logo-sub { color: #a99abc; font-size: 9px; font-weight: 850; letter-spacing: 2.1px; }
         .nav-caption { color: #756987; font-size: 9px; font-weight: 900; letter-spacing: 1.8px; margin: 28px 10px 9px; }
         .nav-button {
-            min-height: 48px; border-radius: 13px; margin: 3px 0; padding: 0 14px;
+            min-height: 39px; border-radius: 10px; margin: 2px 0; padding: 0 10px;
             background: transparent; color: #a99ebd; border: 1px solid transparent;
             font-size: 13px; font-weight: 750; text-align: left;
         }
@@ -129,36 +129,36 @@ pub fn build_ui(app: &adw::Application) {
         .main {
             background: radial-gradient(ellipse at 78% 0%, #21153b 0%, transparent 36%),
                         radial-gradient(ellipse at 5% 80%, #17102a 0%, transparent 40%), #0c0a13;
-            padding: 28px 34px 24px;
+            padding: 20px 24px 16px;
         }
-        .topbar { min-height: 66px; margin-bottom: 10px; }
+        .topbar { min-height: 52px; margin-bottom: 6px; }
         .overline { color: #bd91ff; font-size: 9px; font-weight: 950; letter-spacing: 2.2px; }
-        .top-title { color: #fbf8ff; font-size: 20px; font-weight: 900; }
+        .top-title { color: #fbf8ff; font-size: 17px; font-weight: 900; }
         .profile-button, .quiet-button {
-            min-height: 42px; border-radius: 12px; background: #1b1528;
+            min-height: 35px; border-radius: 10px; background: #1b1528;
             border: 1px solid #45315f; color: #eee5ff; padding: 0 15px; font-weight: 700;
         }
         .profile-button:hover, .quiet-button:hover { background: #302044; border-color: #8a5ac5; }
         .page { padding-bottom: 8px; }
-        .page-title { color: #fffaff; font-size: 32px; font-weight: 950; letter-spacing: -0.8px; }
+        .page-title { color: #fffaff; font-size: 26px; font-weight: 950; letter-spacing: -0.5px; }
         .page-subtitle { color: #a69ab7; font-size: 13px; margin-top: -15px; }
         .hero {
             background: radial-gradient(ellipse at 83% 45%, #7142a7 0%, transparent 25%),
                         linear-gradient(115deg, #35204f 0%, #241936 48%, #17182c 100%);
-            border: 1px solid #76539b; border-radius: 24px; padding: 30px 30px;
-            min-height: 176px; box-shadow: 0 18px 48px rgba(0,0,0,.28);
+            border: 1px solid #76539b; border-radius: 24px; padding: 21px 23px;
+            min-height: 135px; box-shadow: 0 18px 48px rgba(0,0,0,.28);
         }
         .hero-tag {
             color: #e0c2ff; background: rgba(190,139,255,.12); border: 1px solid rgba(207,168,255,.22);
             border-radius: 7px; padding: 5px 9px; font-size: 9px; font-weight: 950; letter-spacing: 1.8px;
         }
-        .hero-title { color: #fff; font-size: 27px; font-weight: 950; letter-spacing: -.5px; }
+        .hero-title { color: #fff; font-size: 22px; font-weight: 950; letter-spacing: -.3px; }
         .hero-copy { color: #d5c6e8; font-size: 13px; line-height: 1.5; }
-        .section-heading { color: #f5efff; font-size: 16px; font-weight: 900; margin-top: 7px; }
+        .section-heading { color: #f5efff; font-size: 14px; font-weight: 900; margin-top: 7px; }
         .content-card {
             background: linear-gradient(145deg, #1d1729, #14111d);
             border: 1px solid #3b2d50; border-radius: 18px;
-            padding: 20px; min-height: 142px; box-shadow: 0 10px 26px rgba(0,0,0,.18);
+            padding: 14px; min-height: 112px; box-shadow: 0 10px 26px rgba(0,0,0,.18);
         }
         .content-card:hover { border-color: #9a68d2; background: linear-gradient(145deg, #281d39, #191323); }
         .tag {
@@ -169,7 +169,7 @@ pub fn build_ui(app: &adw::Application) {
         .muted { color: #a99fb8; font-size: 12px; }
         .footer {
             background: linear-gradient(90deg, #171222, #100e19);
-            border-top: 1px solid #39284f; padding: 14px 18px; min-height: 82px;
+            border-top: 1px solid #39284f; padding: 9px 14px; min-height: 64px;
         }
         .status-pill {
             background: #191523; border: 1px solid #3d304f; border-radius: 12px; padding: 10px 14px;
@@ -178,18 +178,18 @@ pub fn build_ui(app: &adw::Application) {
         .play-button {
             background: linear-gradient(110deg, #a35cf5, #7544d8);
             color: white; border: 1px solid #c49aff; border-radius: 14px;
-            min-width: 176px; min-height: 50px; font-size: 14px; font-weight: 950;
+            min-width: 145px; min-height: 40px; font-size: 12px; font-weight: 950;
             box-shadow: 0 5px 22px rgba(142,82,226,.28);
         }
         .play-button:hover { background: linear-gradient(110deg, #b777ff, #8958ed); }
         .play-button:active { background: #6940c2; }
         .account-button {
             background: #241a35; color: #f0e5ff; border: 1px solid #654585;
-            border-radius: 12px; min-height: 46px; padding: 0 16px; font-weight: 750;
+            border-radius: 12px; min-height: 37px; padding: 0 12px; font-weight: 750;
         }
         .account-button:hover { background: #34234b; }
         .search-entry {
-            min-width: 220px; min-height: 42px; border-radius: 12px;
+            min-width: 180px; min-height: 35px; border-radius: 12px;
             background: #171321; border: 1px solid #3b2d50; color: #f4edff;
         }
         scrolledwindow { background: transparent; }
