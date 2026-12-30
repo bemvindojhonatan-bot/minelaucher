@@ -135,7 +135,7 @@ pub fn build_ui(app: &adw::Application) {
     let search = gtk::SearchEntry::new();
     search.set_placeholder_text(Some("Ir para seção…"));
     search.add_css_class("search-entry");
-    search.set_tooltip_text(Some("Digite Addons, MCPDL, CurseForge ou Configurações"));
+    search.set_tooltip_text(Some("Digite Launcher, Teste, Completo, Addons ou Configurações"));
     let profile = gtk::Button::with_label("◉  Perfil");
     profile.add_css_class("profile-button");
     let parent = window.clone();
@@ -181,7 +181,7 @@ pub fn build_ui(app: &adw::Application) {
         let query = entry.text().trim().to_lowercase();
         let target = if query.is_empty() {
             Some(("launcher", "Central do launcher."))
-        } else if "launcher".contains(&query) || query.contains("jogar") || query.contains("teste") {
+        } else if "launcher".contains(&query) || query.contains("jogar") || query.contains("teste") || query.contains("completo") || query.contains("avalia") {
             Some(("launcher", "Central do launcher selecionada."))
         } else if "addons".contains(&query) || query.contains("addon") {
             Some(("addons", "Seção Addons selecionada."))
