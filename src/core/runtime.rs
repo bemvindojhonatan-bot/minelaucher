@@ -367,4 +367,61 @@ mod tests {
         assert!(report.format_text().contains("licença"));
         assert!(report.format_text().contains("não estão conectadas"));
     }
+
+    fn temporary_paths(name: &str) -> LauncherPaths {
+        let base = env::temp_dir().join(format!("minelaucher-runtime-{}-{name}", std::process::id()));
+        LauncherPaths {
+            config_dir: base.join("config"),
+            data_dir: base.join("data"),
+            cache_dir: base.join("cache"),
+        }
+    }
+
+    #[test]
+    fn selected_edition_preference_survives_manager_recreation() {
+        let paths = temporary_paths("preference");
+        let manager = RuntimeManager::new(paths.clone());
+        manager.set_preferred_edition(GameEdition::Full).unwrap();
+
+        let reopened = RuntimeManager::new(paths.clone());
+        assert_eq!(reopened.preferred_edition(), GameEdition::Full);
+
+        let _ = fs::remove_dir_all(paths.config_dir.parent().unwrap());
+    }
+
+    #[test]
+    fn selected_executable_path_is_saved_and_reloaded() {
+        let paths = temporary_paths("saved-executable");
+        let game = paths.data_dir.join("incoming").join("Minecraft.Windows.exe");
+        fs::create_dir_all(game.parent().unwrap()).unwrap();
+        fs::write(&game, b"fixture").unwrap();
+
+        let manager = RuntimeManager::new(paths.clone());
+        let saved = manager.set_game_executable(GameEdition::Trial, &game).unwrap();
+        assert_eq!(manager.find_game_executable(GameEdition::Trial), Some(saved));
+
+        let _ = fs::remove_dir_all(paths.data_dir.parent().unwrap());
+        let _ = fs::remove_dir_all(paths.config_dir.parent().unwrap());
+    }
+
+    #[test]
+    fn game_file_search_finds_nested_executable() {
+        let paths = temporary_paths("nested-search");
+        let game = paths.data_dir
+            .join("games")
+            .join("full")
+            .join("Package")
+            .join("App")
+            .join("Minecraft.exe");
+        fs::create_dir_all(game.parent().unwrap()).unwrap();
+        fs::write(&game, b"fixture").unwrap();
+
+        let manager = RuntimeManager::new(paths.clone());
+        assert_eq!(
+            manager.find_game_executable(GameEdition::Full),
+            game.canonicalize().ok()
+        );
+
+        let _ = fs::remove_dir_all(paths.data_dir.parent().unwrap());
+    }
 }
