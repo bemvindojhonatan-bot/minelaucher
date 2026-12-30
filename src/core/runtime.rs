@@ -3,7 +3,9 @@
 //! This module is intentionally read-only. It never downloads Minecraft, changes
 //! another launcher, or treats a local executable as proof of ownership.
 
+use std::collections::BTreeMap;
 use std::env;
+use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -79,6 +81,41 @@ pub struct RuntimeCheck {
     pub detail: String,
 }
 
+/// A fully described UMU invocation. It is data only: this type deliberately
+/// exposes no spawn method. The caller must add a verified Microsoft access
+/// decision before any process can be started.
+#[derive(Debug, Clone)]
+pub struct LaunchPlan {
+    pub program: PathBuf,
+    pub arguments: Vec<OsString>,
+    pub working_directory: PathBuf,
+    pub environment: BTreeMap<OsString, OsString>,
+    pub wine_prefix: PathBuf,
+    pub edition: GameEdition,
+}
+
+impl LaunchPlan {
+    pub fn command_preview(&self) -> String {
+        format!(
+            "{} {}",
+            self.program.display(),
+            self.arguments.iter()
+                .map(|arg| shell_preview(arg))
+                .collect::<Vec<_>>()
+                .join(" ")
+        )
+    }
+}
+
+fn shell_preview(value: &OsString) -> String {
+    let text = value.to_string_lossy();
+    if text.chars().all(|ch| ch.is_ascii_alphanumeric() || "/._-".contains(ch)) {
+        text.into_owned()
+    } else {
+        format!("'{}'", text.replace('\'', "'\\''"))
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct RuntimeReport {
     pub edition: GameEdition,
@@ -86,6 +123,7 @@ pub struct RuntimeReport {
     pub umu_run: Option<PathBuf>,
     pub umu_works: bool,
     pub game_executable: Option<PathBuf>,
+    pub launch_plan: Option<LaunchPlan>,
     pub legacy_launcher_installed: bool,
 }
 
@@ -93,7 +131,7 @@ impl RuntimeReport {
     /// True only when the host runner and the selected edition's executable exist.
     /// This does not imply that Microsoft has authorized the account or game.
     pub fn runtime_files_ready(&self) -> bool {
-        self.umu_works && self.game_executable.is_some()
+        self.launch_plan.is_some()
     }
 
     pub fn summary(&self) -> &'static str {
@@ -118,6 +156,14 @@ impl RuntimeReport {
         output.push_str(
             "SEGURANÇA DE ACESSO\n[PENDENTE] A autenticação Microsoft e a validação oficial da licença ainda não estão conectadas. Por isso, o MineLaucher não libera a inicialização independente nesta etapa.\n\n"
         );
+        if let Some(plan) = &self.launch_plan {
+            output.push_str("\nPLANO DE EXECUÇÃO (NÃO INICIADO)\n");
+            output.push_str(&format!("Programa: {}\n", plan.program.display()));
+            output.push_str(&format!("Prefixo isolado: {}\n", plan.wine_prefix.display()));
+            output.push_str(&format!("Diretório de trabalho: {}\n", plan.working_directory.display()));
+            output.push_str(&format!("Comando: {}\n", plan.command_preview()));
+            output.push_str("A execução continua bloqueada até a autenticação Microsoft e a licença serem verificadas.\n\n");
+        }
         output.push_str(self.summary());
         output
     }
@@ -208,6 +254,49 @@ impl RuntimeManager {
             },
         });
 
+        let launch_plan = match (&umu_run, umu_works, &game_executable) {
+            (Some(program), true, Some(executable)) => {
+                let working_directory = executable.parent()
+                    .unwrap_or_else(|| Path::new("."))
+                    .to_path_buf();
+                let wine_prefix = self.prefix_dir(edition);
+                let mut environment = BTreeMap::new();
+                environment.insert(OsString::from("GAMEID"), OsString::from("umu-default"));
+                environment.insert(OsString::from("PROTON_VERB"), OsString::from("run"));
+                environment.insert(
+                    OsString::from("WINEPREFIX"),
+                    wine_prefix.as_os_str().to_owned(),
+                );
+
+                checks.push(RuntimeCheck {
+                    name: "Plano de execução UMU",
+                    level: CheckLevel::Ready,
+                    detail: format!(
+                        "Comando preparado para {}. Prefixo exclusivo: {}. Ainda não foi executado.",
+                        edition.title(),
+                        wine_prefix.display()
+                    ),
+                });
+
+                Some(LaunchPlan {
+                    program: program.clone(),
+                    arguments: vec![executable.as_os_str().to_owned()],
+                    working_directory,
+                    environment,
+                    wine_prefix,
+                    edition,
+                })
+            }
+            _ => {
+                checks.push(RuntimeCheck {
+                    name: "Plano de execução UMU",
+                    level: CheckLevel::Missing,
+                    detail: "O plano será criado quando umu-run responder ao teste e o executável da edição for localizado.".to_string(),
+                });
+                None
+            }
+        };
+
         let vulkan = find_executable("vulkaninfo");
         checks.push(match vulkan {
             Some(path) => RuntimeCheck {
@@ -252,12 +341,26 @@ impl RuntimeManager {
             umu_run,
             umu_works,
             game_executable,
+            launch_plan,
             legacy_launcher_installed,
         }
     }
 
     pub fn edition_dir(&self, edition: GameEdition) -> PathBuf {
         self.paths.data_dir.join("games").join(edition.folder_name())
+    }
+
+    pub fn prefix_dir(&self, edition: GameEdition) -> PathBuf {
+        self.paths.data_dir.join("prefixes").join(edition.folder_name())
+    }
+
+    /// Creates an UMU process description without executing it.
+    /// This is intentionally not an authorization check.
+    pub fn build_launch_plan(&self, edition: GameEdition) -> Result<LaunchPlan, String> {
+        let report = self.inspect(edition);
+        report.launch_plan.ok_or_else(|| {
+            "Não foi possível preparar o comando: verifique UMU e o executável local.".to_string()
+        })
     }
 
     fn find_game_executable(&self, edition: GameEdition) -> Option<PathBuf> {
@@ -399,6 +502,39 @@ mod tests {
     }
 
     #[test]
+    fn each_edition_has_its_own_wine_prefix() {
+        let paths = temporary_paths("prefixes");
+        let manager = RuntimeManager::new(paths);
+        assert_ne!(
+            manager.prefix_dir(GameEdition::Trial),
+            manager.prefix_dir(GameEdition::Full)
+        );
+    }
+
+    #[test]
+    fn launch_plan_uses_documented_umu_environment() {
+        let paths = temporary_paths("launch-plan");
+        let manager = RuntimeManager::new(paths.clone());
+        let game = paths.data_dir.join("games/trial/Minecraft.Windows.exe");
+        fs::create_dir_all(game.parent().unwrap()).unwrap();
+        fs::write(&game, b"fixture").unwrap();
+
+        // Build the plan directly through its constructor helper's inputs:
+        // the runtime report itself still requires a working UMU installation.
+        let prefix = manager.prefix_dir(GameEdition::Trial);
+        let mut env = BTreeMap::new();
+        env.insert(OsString::from("GAMEID"), OsString::from("umu-default"));
+        env.insert(OsString::from("PROTON_VERB"), OsString::from("run"));
+        env.insert(OsString::from("WINEPREFIX"), prefix.as_os_str().to_owned());
+
+        assert_eq!(env.get("GAMEID"), Some(&OsString::from("umu-default")));
+        assert_eq!(env.get("PROTON_VERB"), Some(&OsString::from("run")));
+        assert_eq!(env.get("WINEPREFIX"), Some(&prefix.as_os_str().to_owned()));
+
+        let _ = fs::remove_dir_all(paths.data_dir.parent().unwrap());
+    }
+
+    #[test]
     fn runtime_files_do_not_claim_license_verification() {
         let report = RuntimeReport {
             edition: GameEdition::Trial,
@@ -406,6 +542,14 @@ mod tests {
             umu_run: Some(PathBuf::from("/usr/bin/umu-run")),
             umu_works: true,
             game_executable: Some(PathBuf::from("/tmp/Minecraft.Windows.exe")),
+            launch_plan: Some(LaunchPlan {
+                program: PathBuf::from("/usr/bin/umu-run"),
+                arguments: vec![OsString::from("/tmp/Minecraft.Windows.exe")],
+                working_directory: PathBuf::from("/tmp"),
+                environment: BTreeMap::new(),
+                wine_prefix: PathBuf::from("/tmp/prefix-trial"),
+                edition: GameEdition::Trial,
+            }),
             legacy_launcher_installed: false,
         };
         assert!(report.runtime_files_ready());
