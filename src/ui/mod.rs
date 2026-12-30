@@ -52,7 +52,7 @@ pub fn build_ui(app: &adw::Application) {
     stack.set_hexpand(true);
     stack.set_vexpand(true);
 
-    let launcher = build_launcher_page(paths.clone());
+    let launcher = build_launcher_page(paths.clone(), window.clone());
 
     let addons = make_page(
         "Addons", "Sua biblioteca local, organizada em um só lugar.",
@@ -284,7 +284,10 @@ pub fn build_ui(app: &adw::Application) {
 
 /// Independent launcher dashboard. It diagnoses local prerequisites but never
 /// treats a game executable as proof of Microsoft account access or ownership.
-fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
+fn build_launcher_page(
+    paths: crate::core::paths::LauncherPaths,
+    parent: adw::ApplicationWindow,
+) -> gtk::Box {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 16);
     page.add_css_class("page");
     page.set_hexpand(true);
@@ -493,20 +496,24 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
     game_path_status.set_wrap(true);
     let status_for_trial = game_path_status.clone();
     let paths_for_locate_trial = paths.clone();
+    let parent_for_trial = parent.clone();
     locate_trial.connect_clicked(move |_| {
         choose_game_executable(
             GameEdition::Trial,
             paths_for_locate_trial.clone(),
             status_for_trial.clone(),
+            parent_for_trial.clone(),
         );
     });
     let status_for_full = game_path_status.clone();
     let paths_for_locate_full = paths.clone();
+    let parent_for_full = parent.clone();
     locate_full.connect_clicked(move |_| {
         choose_game_executable(
             GameEdition::Full,
             paths_for_locate_full.clone(),
             status_for_full.clone(),
+            parent_for_full.clone(),
         );
     });
     locate_row.append(&locate_trial);
@@ -530,10 +537,11 @@ fn choose_game_executable(
     edition: GameEdition,
     paths: crate::core::paths::LauncherPaths,
     status: gtk::Label,
+    parent: adw::ApplicationWindow,
 ) {
     let dialog = gtk::FileChooserNative::new(
         Some(&format!("Selecionar executável — {}", edition.title())),
-        None,
+        Some(&parent),
         gtk::FileChooserAction::Open,
         Some("Selecionar"),
         Some("Cancelar"),
