@@ -91,6 +91,7 @@ pub struct LaunchPlan {
     pub working_directory: PathBuf,
     pub environment: BTreeMap<OsString, OsString>,
     pub wine_prefix: PathBuf,
+    pub proton_path: PathBuf,
     pub edition: GameEdition,
 }
 
@@ -123,6 +124,7 @@ pub struct RuntimeReport {
     pub umu_run: Option<PathBuf>,
     pub umu_works: bool,
     pub game_executable: Option<PathBuf>,
+    pub proton_path: Option<PathBuf>,
     pub launch_plan: Option<LaunchPlan>,
     pub legacy_launcher_installed: bool,
 }
@@ -160,6 +162,7 @@ impl RuntimeReport {
             output.push_str("\nPLANO DE EXECUÇÃO (NÃO INICIADO)\n");
             output.push_str(&format!("Programa: {}\n", plan.program.display()));
             output.push_str(&format!("Prefixo isolado: {}\n", plan.wine_prefix.display()));
+            output.push_str(&format!("Engine Proton: {}\n", plan.proton_path.display()));
             output.push_str(&format!("Diretório de trabalho: {}\n", plan.working_directory.display()));
             output.push_str(&format!("Comando: {}\n", plan.command_preview()));
             output.push_str("A execução continua bloqueada até a autenticação Microsoft e a licença serem verificadas.\n\n");
@@ -263,11 +266,32 @@ impl RuntimeManager {
             },
         });
 
-        let launch_plan = match (&umu_run, umu_works, &game_executable) {
-            (Some(program), true, Some(executable)) => {
+        let proton_path = self.find_proton();
+        checks.push(match &proton_path {
+            Some(path) => RuntimeCheck {
+                name: "Engine Proton / WineGDK",
+                level: CheckLevel.Ready,
+                detail: format!(
+                    "Engine personalizado encontrado em {}. Confirme que esta build é compatível com Bedrock/GDK; o caminho detectado não garante compatibilidade.",
+                    path.display()
+                ),
+            },
+            None => RuntimeCheck {
+                name: "Engine Proton / WineGDK",
+                level: CheckLevel.Warning,
+                detail: format!(
+                    "Nenhum engine foi configurado. Defina MINELAUCHER_PROTON_PATH ou coloque uma build compatível com Bedrock em {}. O Proton padrão do UMU não será considerado compatível automaticamente.",
+                    self.managed_proton_path().display()
+                ),
+            },
+        });
+
+        let launch_plan = match (&umu_run, umu_works, &game_executable, &proton_path) {
+            (Some(program), true, Some(executable), Some(proton)) => {
                 let plan = build_launch_plan(
                     program,
                     executable,
+                    proton,
                     edition,
                     self.prefix_dir(edition),
                 );
@@ -324,6 +348,7 @@ impl RuntimeManager {
             umu_run,
             umu_works,
             game_executable,
+            proton_path,
             launch_plan,
             legacy_launcher_installed,
         }
@@ -340,6 +365,26 @@ impl RuntimeManager {
     /// Location reserved for a launcher-managed UMU installation.
     pub fn managed_umu_path(&self) -> PathBuf {
         self.paths.data_dir.join("runtime").join("umu").join("umu-run")
+    }
+
+    /// Location reserved for a Bedrock-compatible Proton/GDK engine.
+    pub fn managed_proton_path(&self) -> PathBuf {
+        self.paths.data_dir.join("runtime").join("proton")
+    }
+
+    fn find_proton(&self) -> Option<PathBuf> {
+        if let Some(configured) = env::var_os("MINELAUCHER_PROTON_PATH") {
+            let path = PathBuf::from(configured);
+            if path.is_dir() {
+                return path.canonicalize().ok().or(Some(path));
+            }
+        }
+
+        let managed = self.managed_proton_path();
+        if managed.is_dir() {
+            return managed.canonicalize().ok().or(Some(managed));
+        }
+        None
     }
 
     fn find_umu(&self) -> Option<PathBuf> {
@@ -483,6 +528,7 @@ fn build_launch_plan(&self, edition: GameEdition) -> Result<LaunchPlan, String> 
 fn build_launch_plan(
     program: &Path,
     executable: &Path,
+    proton_path: &Path,
     edition: GameEdition,
     wine_prefix: PathBuf,
 ) -> LaunchPlan {
@@ -495,6 +541,10 @@ fn build_launch_plan(
     environment.insert(OsString::from("GAMEID"), OsString::from("umu-default"));
     environment.insert(OsString::from("PROTON_VERB"), OsString::from("run"));
     environment.insert(
+        OsString::from("PROTONPATH"),
+        proton_path.as_os_str().to_owned(),
+    );
+    environment.insert(
         OsString::from("WINEPREFIX"),
         wine_prefix.as_os_str().to_owned(),
     );
@@ -505,6 +555,7 @@ fn build_launch_plan(
         working_directory,
         environment,
         wine_prefix,
+        proton_path: proton_path.to_path_buf(),
         edition,
     }
 }
@@ -659,6 +710,18 @@ mod tests {
     }
 
     #[test]
+    fn managed_proton_engine_path_is_independent_of_umu() {
+        let paths = temporary_paths("managed-proton");
+        let manager = RuntimeManager::new(paths.clone());
+        let engine = manager.managed_proton_path();
+        fs::create_dir_all(&engine).unwrap();
+
+        assert_eq!(manager.find_proton(), engine.canonicalize().ok());
+
+        let _ = fs::remove_dir_all(paths.data_dir.parent().unwrap());
+    }
+
+    #[test]
     fn each_edition_has_its_own_wine_prefix() {
         let paths = temporary_paths("prefixes");
         let manager = RuntimeManager::new(paths);
@@ -672,9 +735,11 @@ mod tests {
     fn launch_plan_uses_documented_umu_environment() {
         let executable = Path::new("/tmp/Minecraft.Windows.exe");
         let prefix = PathBuf::from("/tmp/minelaucher/prefixes/trial");
+        let proton = Path::new("/tmp/minelaucher/runtime/proton");
         let plan = build_launch_plan(
             Path::new("/usr/bin/umu-run"),
             executable,
+            proton,
             GameEdition::Trial,
             prefix.clone(),
         );
@@ -682,6 +747,11 @@ mod tests {
         assert_eq!(plan.program, PathBuf::from("/usr/bin/umu-run"));
         assert_eq!(plan.arguments, vec![OsString::from("/tmp/Minecraft.Windows.exe")]);
         assert_eq!(plan.working_directory, PathBuf::from("/tmp"));
+        assert_eq!(plan.proton_path, proton);
+        assert_eq!(
+            plan.environment.get(OsStr::new("PROTONPATH")),
+            Some(&OsString::from(proton.as_os_str().to_owned()))
+        );
         assert_eq!(
             plan.environment.get(OsStr::new("GAMEID")),
             Some(&OsString::from("umu-default"))
@@ -706,12 +776,14 @@ mod tests {
             umu_run: Some(PathBuf::from("/usr/bin/umu-run")),
             umu_works: true,
             game_executable: Some(PathBuf::from("/tmp/Minecraft.Windows.exe")),
+            proton_path: Some(PathBuf::from("/tmp/minelaucher/runtime/proton")),
             launch_plan: Some(LaunchPlan {
                 program: PathBuf::from("/usr/bin/umu-run"),
                 arguments: vec![OsString::from("/tmp/Minecraft.Windows.exe")],
                 working_directory: PathBuf::from("/tmp"),
                 environment: BTreeMap::new(),
                 wine_prefix: PathBuf::from("/tmp/prefix-trial"),
+                proton_path: PathBuf::from("/tmp/minelaucher/runtime/proton"),
                 edition: GameEdition::Trial,
             }),
             legacy_launcher_installed: false,
