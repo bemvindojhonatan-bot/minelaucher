@@ -215,10 +215,9 @@ impl DownloadManager {
             }
         }
 
-        // Replace only after the complete transfer and checksum validation.
-        if task.destination.exists() {
-            fs::remove_file(&task.destination).await?;
-        }
+        // Publish only after the complete transfer and checksum validation.
+        // On Linux, rename replaces an existing regular file atomically, avoiding
+        // a window where the previous valid download has already been deleted.
         fs::rename(&partial, &task.destination).await?;
 
         Ok(DownloadReport {
