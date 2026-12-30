@@ -4,10 +4,8 @@ mod components;
 mod theme;
 
 use adw::prelude::*;
-use gtk::prelude::*;
-use components::{label, make_page, show_message};
+use components::{label, make_page, open_folder, show_message};
 use std::path::PathBuf;
-use std::process::Command;
 
 pub fn build_ui(app: &adw::Application) {
     use crate::core::game_manager::{GameManager, GameState};
