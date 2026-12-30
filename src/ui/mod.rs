@@ -5,7 +5,8 @@ mod theme;
 
 use adw::prelude::*;
 use components::{label, make_page, open_folder, show_message};
-use std::path::PathBuf;
+use crate::core::runtime::{GameEdition, RuntimeManager};
+use std::{cell::Cell, path::PathBuf, rc::Rc};
 
 pub fn build_ui(app: &adw::Application) {
     use crate::core::game_manager::{GameManager, GameState};
@@ -43,13 +44,15 @@ pub fn build_ui(app: &adw::Application) {
     brand_row.append(&mark);
     brand_row.append(&brand_text);
     sidebar.append(&brand_row);
-    sidebar.append(&label("BIBLIOTECA", "nav-caption"));
+    sidebar.append(&label("JOGAR", "nav-caption"));
 
     let stack = gtk::Stack::new();
     stack.set_transition_type(gtk::StackTransitionType::Crossfade);
     stack.set_transition_duration(180);
     stack.set_hexpand(true);
     stack.set_vexpand(true);
+
+    let launcher = build_launcher_page(paths.clone());
 
     let addons = make_page(
         "Addons", "Sua biblioteca local, organizada em um só lugar.",
@@ -79,13 +82,16 @@ pub fn build_ui(app: &adw::Application) {
         [("DADOS", "Pasta do launcher", "Abra os arquivos mantidos pelo MineLaucher."),
          ("DIAGNÓSTICO", "Registros", "Consulte os logs para investigar problemas.")],
     );
+    stack.add_named(&launcher, Some("launcher"));
     stack.add_named(&addons, Some("addons"));
+    stack.set_visible_child_name("launcher");
     stack.add_named(&mcpdl, Some("mcpdl"));
     stack.add_named(&curseforge, Some("curseforge"));
     stack.add_named(&settings, Some("settings"));
 
     let mut first: Option<gtk::ToggleButton> = None;
     for (name, title) in [
+        ("launcher", "▶   Launcher"),
         ("addons", "▦   Addons"),
         ("mcpdl", "◈   MCPDL"),
         ("curseforge", "✦   CurseForge"),
@@ -100,7 +106,7 @@ pub fn build_ui(app: &adw::Application) {
         } else {
             first = Some(button.clone());
         }
-        button.set_active(name == "addons");
+        button.set_active(name == "launcher");
         let target_stack = stack.clone();
         let target = name.to_string();
         button.connect_toggled(move |item| {
@@ -174,7 +180,9 @@ pub fn build_ui(app: &adw::Application) {
     search.connect_search_changed(move |entry| {
         let query = entry.text().trim().to_lowercase();
         let target = if query.is_empty() {
-            Some(("addons", "Biblioteca de addons."))
+            Some(("launcher", "Central do launcher."))
+        } else if "launcher".contains(&query) || query.contains("jogar") || query.contains("teste") {
+            Some(("launcher", "Central do launcher selecionada."))
         } else if "addons".contains(&query) || query.contains("addon") {
             Some(("addons", "Seção Addons selecionada."))
         } else if "mcpdl".contains(&query) {
@@ -190,7 +198,7 @@ pub fn build_ui(app: &adw::Application) {
             stack_for_search.set_visible_child_name(page);
             status_for_search.set_text(message);
         } else {
-            status_for_search.set_text("Seção não encontrada. Tente Addons, MCPDL, CurseForge ou Configurações.");
+            status_for_search.set_text("Seção não encontrada. Tente Launcher, Addons, MCPDL, CurseForge ou Configurações.");
         }
     });
 
@@ -208,9 +216,9 @@ pub fn build_ui(app: &adw::Application) {
         status_for_refresh.set_text(message);
     });
 
-    let play = gtk::Button::with_label("▶   JOGAR");
+    let play = gtk::Button::with_label("▶  Abrir legado");
     play.add_css_class("play-button");
-    play.set_tooltip_text(Some("Abrir a instalação existente do BedrockOnLinux"));
+    play.set_tooltip_text(Some("Abrir BedrockOnLinux instalado. O motor independente ainda está em desenvolvimento."));
     let status_for_play = status.clone();
     let log_for_play = log_path.clone();
     play.connect_clicked(move |_| {
@@ -265,10 +273,209 @@ pub fn build_ui(app: &adw::Application) {
 
     let manager = GameManager::detect();
     let initial = match manager.state() {
-        GameState::Ready => "BedrockOnLinux detectado. Pronto para jogar.",
-        GameState::NotInstalled => "BedrockOnLinux não encontrado. Instale por uma fonte compatível.",
-        GameState::DetectionUnavailable(_) => "Detecção indisponível. Confira os logs.",
+        GameState::Ready => "BedrockOnLinux detectado como integração legada. O novo diagnóstico fica na página Launcher.",
+        GameState::NotInstalled => "Modo independente em preparação. Abra Launcher para selecionar Teste ou Completo e diagnosticar o ambiente.",
+        GameState::DetectionUnavailable(_) => "Detecção legada indisponível. Abra Launcher para diagnosticar o runtime independente.",
     };
     status.set_text(initial);
     window.present();
+}
+
+
+/// Independent launcher dashboard. It diagnoses local prerequisites but never
+/// treats a game executable as proof of Microsoft account access or ownership.
+fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    page.add_css_class("page");
+    page.set_hexpand(true);
+    page.set_vexpand(true);
+
+    page.append(&label("Launcher", "page-title"));
+    page.append(&label(
+        "Escolha a edição e verifique o ambiente Linux antes de iniciar o jogo.",
+        "page-subtitle",
+    ));
+
+    let hero = gtk::Box::new(gtk::Orientation::Vertical, 9);
+    hero.add_css_class("hero");
+    hero.append(&label("MOTOR INDEPENDENTE • BEDROCK", "hero-tag"));
+    hero.append(&label("Um só launcher. Dois perfis de jogo.", "hero-title"));
+    let copy = label(
+        "Os perfis de avaliação e completo usam pastas e prefixos separados. O diagnóstico é local e não instala o jogo nem altera o BedrockOnLinux.",
+        "hero-copy",
+    );
+    copy.set_wrap(true);
+    copy.set_xalign(0.0);
+    hero.append(&copy);
+    page.append(&hero);
+
+    page.append(&label("SELECIONE A EDIÇÃO", "section-heading"));
+    let mode_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    mode_row.set_homogeneous(true);
+
+    let selected = Rc::new(Cell::new(GameEdition::Trial));
+    let trial_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    trial_card.add_css_class("content-card");
+    let trial_tag = label("PERFIL 01", "tag");
+    let trial_title = label("Minecraft de avaliação", "card-heading");
+    let trial_copy = label(
+        "Perfil separado para detectar e testar uma instalação de avaliação oficial.",
+        "muted",
+    );
+    trial_copy.set_wrap(true);
+    trial_copy.set_xalign(0.0);
+    let trial_button = gtk::ToggleButton::with_label("Selecionar avaliação");
+    trial_button.add_css_class("mode-button");
+    trial_button.set_active(true);
+    trial_card.append(&trial_tag);
+    trial_card.append(&trial_title);
+    trial_card.append(&trial_copy);
+    trial_card.append(&trial_button);
+
+    let full_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    full_card.add_css_class("content-card");
+    let full_tag = label("PERFIL 02", "tag");
+    let full_title = label("Minecraft completo", "card-heading");
+    let full_copy = label(
+        "Perfil independente para a instalação completa, com autenticação e licença verificadas.",
+        "muted",
+    );
+    full_copy.set_wrap(true);
+    full_copy.set_xalign(0.0);
+    let full_button = gtk::ToggleButton::with_label("Selecionar completo");
+    full_button.add_css_class("mode-button");
+    full_button.set_group(Some(&trial_button));
+    full_card.append(&full_tag);
+    full_card.append(&full_title);
+    full_card.append(&full_copy);
+    full_card.append(&full_button);
+
+    let selected_for_trial = selected.clone();
+    trial_button.connect_toggled(move |button| {
+        if button.is_active() {
+            selected_for_trial.set(GameEdition::Trial);
+        }
+    });
+    let selected_for_full = selected.clone();
+    full_button.connect_toggled(move |button| {
+        if button.is_active() {
+            selected_for_full.set(GameEdition::Full);
+        }
+    });
+
+    mode_row.append(&trial_card);
+    mode_row.append(&full_card);
+    page.append(&mode_row);
+
+    let diagnostic_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    diagnostic_card.add_css_class("content-card");
+    diagnostic_card.append(&label("VERIFICAÇÃO DO AMBIENTE", "section-heading"));
+
+    let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let diagnose = gtk::Button::with_label("⌁  Diagnosticar runtime");
+    diagnose.add_css_class("play-button");
+    let selected_label = gtk::Label::new(Some("Edição selecionada: avaliação"));
+    selected_label.add_css_class("muted");
+    selected_label.set_hexpand(true);
+    selected_label.set_halign(gtk::Align::End);
+    actions.append(&diagnose);
+    actions.append(&selected_label);
+    diagnostic_card.append(&actions);
+
+    let results = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    results.add_css_class("diagnostic-results");
+    let initial = label(
+        "Clique em Diagnosticar runtime para verificar UMU, Vulkan, arquivos locais e a integração legada.",
+        "muted",
+    );
+    initial.set_wrap(true);
+    initial.set_xalign(0.0);
+    results.append(&initial);
+    diagnostic_card.append(&results);
+
+    let paths_for_diagnose = paths.clone();
+    let selected_for_diagnose = selected.clone();
+    let results_for_diagnose = results.clone();
+    let selected_label_for_diagnose = selected_label.clone();
+    diagnose.connect_clicked(move |_| {
+        let edition = selected_for_diagnose.get();
+        let report = RuntimeManager::new(paths_for_diagnose.clone()).inspect(edition);
+        selected_label_for_diagnose.set_text(&format!("Edição selecionada: {}", edition.title()));
+
+        while let Some(child) = results_for_diagnose.first_child() {
+            results_for_diagnose.remove(&child);
+        }
+
+        for check in &report.checks {
+            let row = gtk::Box::new(gtk::Orientation::Vertical, 3);
+            row.add_css_class("diagnostic-row");
+
+            let heading = gtk::Label::new(Some(&format!(
+                "[{}]  {}",
+                check.level.label(),
+                check.name
+            )));
+            heading.set_xalign(0.0);
+            heading.add_css_class(match check.level {
+                crate::core::runtime::CheckLevel::Ready => "check-ready",
+                crate::core::runtime::CheckLevel::Warning => "check-warning",
+                crate::core::runtime::CheckLevel::Missing => "check-missing",
+                crate::core::runtime::CheckLevel::Blocked => "check-blocked",
+            });
+
+            let detail = gtk::Label::new(Some(&check.detail));
+            detail.set_wrap(true);
+            detail.set_xalign(0.0);
+            detail.add_css_class("muted");
+            row.append(&heading);
+            row.append(&detail);
+            results_for_diagnose.append(&row);
+        }
+
+        let summary = gtk::Label::new(Some(report.summary()));
+        summary.set_wrap(true);
+        summary.set_xalign(0.0);
+        summary.add_css_class("diagnostic-summary");
+        results_for_diagnose.append(&summary);
+
+        let security = gtk::Label::new(Some(
+            "Bloqueio intencional: login Microsoft, Xbox Live/XSTS e licença oficial ainda não estão implementados. Encontrar um .exe não libera o botão Jogar.",
+        ));
+        security.set_wrap(true);
+        security.set_xalign(0.0);
+        security.add_css_class("muted");
+        results_for_diagnose.append(&security);
+    });
+
+    page.append(&diagnostic_card);
+
+    page.append(&label("PASTAS DOS PERFIS", "section-heading"));
+    let folders = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let trial_folder = gtk::Button::with_label("Pasta da avaliação");
+    trial_folder.add_css_class("quiet-button");
+    let full_folder = gtk::Button::with_label("Pasta do completo");
+    full_folder.add_css_class("quiet-button");
+
+    let trial_path = paths.data_dir.join("games").join("trial");
+    let full_path = paths.data_dir.join("games").join("full");
+    let trial_path_click = trial_path.clone();
+    trial_folder.connect_clicked(move |_| {
+        let _ = open_folder(&trial_path_click);
+    });
+    full_folder.connect_clicked(move |_| {
+        let _ = open_folder(&full_path);
+    });
+    folders.append(&trial_folder);
+    folders.append(&full_folder);
+    page.append(&folders);
+
+    let note = label(
+        "Observação: a edição de avaliação oficial também pode exigir autenticação e autorização da Microsoft. O MineLaucher não remove limites de avaliação, não simula licença e não distribui arquivos do jogo.",
+        "muted",
+    );
+    note.set_wrap(true);
+    note.set_xalign(0.0);
+    page.append(&note);
+
+    page
 }
