@@ -313,7 +313,8 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
     let mode_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     mode_row.set_homogeneous(true);
 
-    let selected = Rc::new(Cell::new(GameEdition::Trial));
+    let runtime_manager = RuntimeManager::new(paths.clone());
+    let selected = Rc::new(Cell::new(runtime_manager.preferred_edition()));
     let trial_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
     trial_card.add_css_class("content-card");
     let trial_tag = label("PERFIL 01", "tag");
@@ -326,7 +327,7 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
     trial_copy.set_xalign(0.0);
     let trial_button = gtk::ToggleButton::with_label("Selecionar avaliação");
     trial_button.add_css_class("mode-button");
-    trial_button.set_active(true);
+    trial_button.set_active(selected.get() == GameEdition::Trial);
     trial_card.append(&trial_tag);
     trial_card.append(&trial_title);
     trial_card.append(&trial_copy);
@@ -345,21 +346,28 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
     let full_button = gtk::ToggleButton::with_label("Selecionar completo");
     full_button.add_css_class("mode-button");
     full_button.set_group(Some(&trial_button));
+    full_button.set_active(selected.get() == GameEdition::Full);
     full_card.append(&full_tag);
     full_card.append(&full_title);
     full_card.append(&full_copy);
     full_card.append(&full_button);
 
     let selected_for_trial = selected.clone();
+    let paths_for_trial = paths.clone();
     trial_button.connect_toggled(move |button| {
         if button.is_active() {
             selected_for_trial.set(GameEdition::Trial);
+            let _ = RuntimeManager::new(paths_for_trial.clone())
+                .set_preferred_edition(GameEdition::Trial);
         }
     });
     let selected_for_full = selected.clone();
+    let paths_for_full = paths.clone();
     full_button.connect_toggled(move |button| {
         if button.is_active() {
             selected_for_full.set(GameEdition::Full);
+            let _ = RuntimeManager::new(paths_for_full.clone())
+                .set_preferred_edition(GameEdition::Full);
         }
     });
 
@@ -469,6 +477,39 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
     folders.append(&full_folder);
     page.append(&folders);
 
+    let locate_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let locate_trial = gtk::Button::with_label("Localizar executável da avaliação");
+    locate_trial.add_css_class("quiet-button");
+    let locate_full = gtk::Button::with_label("Localizar executável completo");
+    locate_full.add_css_class("quiet-button");
+    let game_path_status = label(
+        "Nenhum executável foi selecionado manualmente.",
+        "muted",
+    );
+    game_path_status.set_wrap(true);
+    let status_for_trial = game_path_status.clone();
+    let paths_for_locate_trial = paths.clone();
+    locate_trial.connect_clicked(move |_| {
+        choose_game_executable(
+            GameEdition::Trial,
+            paths_for_locate_trial.clone(),
+            status_for_trial.clone(),
+        );
+    });
+    let status_for_full = game_path_status.clone();
+    let paths_for_locate_full = paths.clone();
+    locate_full.connect_clicked(move |_| {
+        choose_game_executable(
+            GameEdition::Full,
+            paths_for_locate_full.clone(),
+            status_for_full.clone(),
+        );
+    });
+    locate_row.append(&locate_trial);
+    locate_row.append(&locate_full);
+    page.append(&locate_row);
+    page.append(&game_path_status);
+
     let note = label(
         "Observação: a edição de avaliação oficial também pode exigir autenticação e autorização da Microsoft. O MineLaucher não remove limites de avaliação, não simula licença e não distribui arquivos do jogo.",
         "muted",
@@ -478,4 +519,44 @@ fn build_launcher_page(paths: crate::core::paths::LauncherPaths) -> gtk::Box {
     page.append(&note);
 
     page
+}
+
+
+fn choose_game_executable(
+    edition: GameEdition,
+    paths: crate::core::paths::LauncherPaths,
+    status: gtk::Label,
+) {
+    let dialog = gtk::FileChooserNative::new(
+        Some(&format!("Selecionar executável — {}", edition.title())),
+        None,
+        gtk::FileChooserAction::Open,
+        Some("Selecionar"),
+        Some("Cancelar"),
+    );
+    let filter = gtk::FileFilter::new();
+    filter.set_name(Some("Executável do Minecraft (*.exe)"));
+    filter.add_pattern("*.exe");
+    filter.add_pattern("*.EXE");
+    dialog.add_filter(&filter);
+
+    dialog.connect_response(move |chooser, response| {
+        if response != gtk::ResponseType::Accept {
+            return;
+        }
+        let Some(path) = chooser.file().and_then(|file| file.path()) else {
+            status.set_text("Não foi possível obter o caminho do arquivo selecionado.");
+            return;
+        };
+
+        match RuntimeManager::new(paths.clone()).set_game_executable(edition, &path) {
+            Ok(saved) => status.set_text(&format!(
+                "Caminho salvo para {}: {}",
+                edition.title(),
+                saved.display()
+            )),
+            Err(error) => status.set_text(&format!("Não foi possível salvar: {error}")),
+        }
+    });
+    dialog.show();
 }
