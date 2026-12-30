@@ -128,7 +128,7 @@ impl DownloadManager {
             return Err(DownloadError::InvalidUrl(task.url));
         }
 
-        if let Some(parent) = task.destination.parent() {
+        if let Some(parent) = task.destination.parent().filter(|p| !p.as_os_str().is_empty()) {
             fs::create_dir_all(parent).await?;
         }
 
