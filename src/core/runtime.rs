@@ -411,7 +411,7 @@ fn vulkan_driver_check() -> RuntimeCheck {
     ];
     let manifest_paths = manifests.iter()
         .filter(|directory| directory.is_dir())
-        .flat_map(|directory| fs::read_dir(directory).into_iter().flatten().flatten())
+        .flat_map(|directory| fs::read_dir(directory).into_iter().flatten())
         .map(|entry| entry.path())
         .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "json"))
         .collect::<Vec<_>>();
