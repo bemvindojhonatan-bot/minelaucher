@@ -1,4 +1,7 @@
 //! Launcher business logic. This module must not depend on GTK.
 
+pub mod file_manager;
+pub mod game_manager;
 pub mod installation;
+pub mod logger;
 pub mod paths;
