@@ -321,9 +321,10 @@ fn is_executable_file(path: &Path) -> bool {
 }
 
 fn is_game_executable(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
-    }
+    path.is_file() && has_game_executable_name(path)
+}
+
+fn has_game_executable_name(path: &Path) -> bool {
     matches!(
         path.file_name()
             .and_then(|name| name.to_str())
@@ -373,9 +374,9 @@ mod tests {
 
     #[test]
     fn game_executable_detection_is_case_insensitive() {
-        assert!(is_game_executable(Path::new("/tmp/Minecraft.Windows.exe")));
-        assert!(is_game_executable(Path::new("/tmp/minecraft.exe")));
-        assert!(!is_game_executable(Path::new("/tmp/not-minecraft.exe")));
+        assert!(has_game_executable_name(Path::new("/tmp/Minecraft.Windows.exe")));
+        assert!(has_game_executable_name(Path::new("/tmp/minecraft.exe")));
+        assert!(!has_game_executable_name(Path::new("/tmp/not-minecraft.exe")));
     }
 
     #[test]
