@@ -164,7 +164,7 @@ impl RuntimeManager {
 
         let umu_run = find_executable("umu-run");
         let umu_probe = umu_run.as_deref().map(probe_umu);
-        let umu_works = matches!(umu_probe, Some(Ok(_)));
+        let umu_works = matches!(umu_probe.as_ref(), Some(Ok(_)));
         checks.push(match (&umu_run, umu_probe) {
             (Some(path), Some(Ok(detail))) => RuntimeCheck {
                 name: "UMU / Proton",
