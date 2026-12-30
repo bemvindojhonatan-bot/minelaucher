@@ -1,1 +1,3 @@
-// Linux-specific integration points (filesystem, processes, packaging).
+//! Operating-system integrations.
+
+pub mod linux;
