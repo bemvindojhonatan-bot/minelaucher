@@ -452,6 +452,20 @@ fn build_launcher_page(
         summary.add_css_class("diagnostic-summary");
         results_for_diagnose.append(&summary);
 
+        if let Some(plan) = &report.launch_plan {
+            let preview = gtk::Label::new(Some(&format!(
+                "PLANO DE EXECUÇÃO (NÃO INICIADO)\nComando: {}\nPrefixo isolado: {}\nDiretório: {}\n\nEste é apenas o plano técnico. A execução continua bloqueada até a autenticação e a licença serem verificadas.",
+                plan.command_preview(),
+                plan.wine_prefix.display(),
+                plan.working_directory.display()
+            )));
+            preview.set_wrap(true);
+            preview.set_xalign(0.0);
+            preview.set_selectable(true);
+            preview.add_css_class("diagnostic-summary");
+            results_for_diagnose.append(&preview);
+        }
+
         let security = gtk::Label::new(Some(
             "Bloqueio intencional: login Microsoft, Xbox Live/XSTS e licença oficial ainda não estão implementados. Encontrar um .exe não libera o botão Jogar.",
         ));
