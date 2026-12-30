@@ -21,6 +21,10 @@ O arquivo upstream `bol/launch.py` é uma camada de orquestração extensa, não
 
 O MineLaucher usa essa análise como referência de arquitetura, mas não incorpora o arquivo nem afirma ser compatível com todos os seus fluxos. Antes de adaptar qualquer trecho, é necessário revisar o arquivo, os avisos de copyright e as licenças de cada dependência.
 
+### Licenças e componentes externos
+
+O código de orquestração consultado declara licença MIT; qualquer adaptação futura deve preservar os avisos de copyright e incluir a licença aplicável. O Xodus consultado é distribuído sob GPL-3.0. Ele não deve ser incorporado ou ligado ao binário do MineLaucher sem uma revisão específica das obrigações da GPL; se vier a ser utilizado, a integração deve ser projetada e licenciada conscientemente, mantendo clara a separação entre processos quando aplicável. O MineLaucher não copia nem redistribui esses componentes neste momento.
+
 Referências upstream:
 - BedrockOnLinux: https://github.com/Wyze3306/BedrockOnLinux
 - Orquestração: https://github.com/Wyze3306/BedrockOnLinux/blob/main/bol/launch.py
