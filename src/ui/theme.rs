@@ -31,6 +31,16 @@ pub fn install() {
         .section-heading { color: #f5efff; font-size: 14px; font-weight: 900; margin-top: 7px; }
         .content-card { background: linear-gradient(145deg, #1d1729, #14111d); border: 1px solid #3b2d50; border-radius: 16px; padding: 13px; min-height: 104px; box-shadow: 0 10px 26px rgba(0,0,0,.18); }
         .content-card:hover { border-color: #9a68d2; background: linear-gradient(145deg, #281d39, #191323); }
+        .mode-button { min-height: 36px; border-radius: 10px; background: #21182f; border: 1px solid #594070; color: #cfc0e1; font-weight: 800; }
+        .mode-button:hover { background: #332246; border-color: #9365c4; color: #fff; }
+        .mode-button:checked { background: linear-gradient(110deg, #6f42a7, #432c70); border: 1px solid #c49aff; color: #fff; }
+        .diagnostic-results { background: #100d18; border: 1px solid #352747; border-radius: 12px; padding: 10px; }
+        .diagnostic-row { border-bottom: 1px solid #2b2138; padding: 7px 2px; }
+        .check-ready { color: #72dbad; font-size: 12px; font-weight: 900; }
+        .check-warning { color: #f2c879; font-size: 12px; font-weight: 900; }
+        .check-missing { color: #ff999f; font-size: 12px; font-weight: 900; }
+        .check-blocked { color: #c9a6ff; font-size: 12px; font-weight: 900; }
+        .diagnostic-summary { color: #e5d5fa; font-size: 12px; font-weight: 850; }
         .tag { color: #dfc4ff; background: #392650; border: 1px solid #62417e; border-radius: 7px; padding: 5px 9px; font-size: 9px; font-weight: 950; letter-spacing: 1px; }
         .card-heading { color: #fffaff; font-size: 16px; font-weight: 900; }
         .muted { color: #a99fb8; font-size: 12px; }
