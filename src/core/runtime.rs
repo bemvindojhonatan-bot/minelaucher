@@ -213,9 +213,9 @@ impl RuntimeManager {
 
         // Host checks come first so missing game files do not hide a host that
         // cannot run the selected compatibility engine at all.
-        checks.push(host_architecture_check());
-        checks.push(distribution_check());
-        checks.push(vulkan_driver_check());
+        checks.push(Self::host_architecture_check());
+        checks.push(Self::distribution_check());
+        checks.push(Self::vulkan_driver_check());
 
         let umu_run = self.find_umu();
         let umu_probe = umu_run.as_deref().map(probe_umu);
@@ -395,9 +395,8 @@ impl RuntimeManager {
         find_executable("umu-run")
     }
 
-    /// Creates an UMU process description without executing it.
-    /// This is intentionally not an authorization check.
-    pub fn host_architecture_check() -> RuntimeCheck {
+    fn host_architecture_check() -> RuntimeCheck { 
+
     let arch = env::consts::ARCH;
     let (level, detail) = match arch {
         "x86_64" => (
@@ -416,7 +415,7 @@ impl RuntimeManager {
     RuntimeCheck { name: "Arquitetura da CPU", level, detail }
 }
 
-fn distribution_check() -> RuntimeCheck {
+    fn distribution_check() -> RuntimeCheck { 
     match crate::platform::distro::LinuxDistribution::detect() {
         Some(distro) => {
             let managers = if distro.available_package_managers.is_empty() {
@@ -447,7 +446,7 @@ fn distribution_check() -> RuntimeCheck {
     }
 }
 
-fn vulkan_driver_check() -> RuntimeCheck {
+    fn vulkan_driver_check() -> RuntimeCheck { 
     let tool = find_executable("vulkaninfo");
     let manifests = [
         Path::new("/usr/share/vulkan/icd.d"),
@@ -642,7 +641,7 @@ mod tests {
 
     #[test]
     fn host_architecture_check_is_explicit_about_arm_support() {
-        let check = host_architecture_check();
+        let check = RuntimeManager::host_architecture_check();
         assert_eq!(check.name, "Arquitetura da CPU");
         assert!(matches!(
             (env::consts::ARCH, check.level),
@@ -654,7 +653,7 @@ mod tests {
 
     #[test]
     fn distribution_check_never_claims_package_installation() {
-        let check = distribution_check();
+        let check = RuntimeManager::distribution_check();
         assert_eq!(check.name, "Distribuição Linux");
         assert!(!check.detail.to_lowercase().contains("instalado com sucesso"));
     }
