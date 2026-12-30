@@ -668,6 +668,15 @@ mod tests {
     }
 
     #[test]
+    fn vulkan_check_returns_a_diagnostic_without_claiming_gpu_validation() {
+        let check = RuntimeManager::vulkan_driver_check();
+        assert_eq!(check.name, "Vulkan");
+        assert!(check.detail.contains("ainda precisa ser testada")
+            || check.detail.contains("não prova")
+            || check.detail.contains("precisa ser verificado"));
+    }
+
+    #[test]
     fn editions_have_separate_storage_and_environment_overrides() {
         assert_ne!(GameEdition::Trial.folder_name(), GameEdition::Full.folder_name());
         assert_ne!(GameEdition::Trial.override_env(), GameEdition::Full.override_env());
