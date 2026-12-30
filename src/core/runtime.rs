@@ -7,6 +7,7 @@ use std::env;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use super::installation::{detect_bedrock_environment, InstallStatus};
 use super::paths::LauncherPaths;
@@ -83,6 +84,7 @@ pub struct RuntimeReport {
     pub edition: GameEdition,
     pub checks: Vec<RuntimeCheck>,
     pub umu_run: Option<PathBuf>,
+    pub umu_works: bool,
     pub game_executable: Option<PathBuf>,
     pub legacy_launcher_installed: bool,
 }
@@ -91,7 +93,7 @@ impl RuntimeReport {
     /// True only when the host runner and the selected edition's executable exist.
     /// This does not imply that Microsoft has authorized the account or game.
     pub fn runtime_files_ready(&self) -> bool {
-        self.umu_run.is_some() && self.game_executable.is_some()
+        self.umu_works && self.game_executable.is_some()
     }
 
     pub fn summary(&self) -> &'static str {
@@ -161,16 +163,24 @@ impl RuntimeManager {
         let mut checks = Vec::new();
 
         let umu_run = find_executable("umu-run");
-        checks.push(match &umu_run {
-            Some(path) => RuntimeCheck {
+        let umu_probe = umu_run.as_deref().map(probe_umu);
+        let umu_works = matches!(umu_probe, Some(Ok(_)));
+        checks.push(match (&umu_run, umu_probe) {
+            (Some(path), Some(Ok(detail))) => RuntimeCheck {
                 name: "UMU / Proton",
                 level: CheckLevel::Ready,
                 detail: format!(
-                    "umu-run encontrado em {}. O UMU pode usar o UMU-Proton padrão sem exigir o cliente Steam.",
-                    path.display()
+                    "umu-run respondeu ao teste --help em {}. {}. A presença do CLI ainda não confirma que o Proton terminou de baixar.",
+                    path.display(),
+                    detail
                 ),
             },
-            None => RuntimeCheck {
+            (Some(path), Some(Err(error))) => RuntimeCheck {
+                name: "UMU / Proton",
+                level: CheckLevel::Warning,
+                detail: format!("O arquivo existe em {}, mas o teste de execução falhou: {error}", path.display()),
+            },
+            _ => RuntimeCheck {
                 name: "UMU / Proton",
                 level: CheckLevel::Missing,
                 detail: "O comando umu-run não foi encontrado no PATH. A inicialização independente depende de um runtime compatível.".to_string(),
@@ -240,6 +250,7 @@ impl RuntimeManager {
             edition,
             checks,
             umu_run,
+            umu_works,
             game_executable,
             legacy_launcher_installed,
         }
@@ -271,6 +282,24 @@ impl RuntimeManager {
         let root = self.edition_dir(edition);
         find_game_file(&root)
     }
+}
+
+fn probe_umu(path: &Path) -> Result<String, String> {
+    let output = Command::new(path)
+        .arg("--help")
+        .output()
+        .map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(if stderr.trim().is_empty() {
+            format!("processo terminou com {}", output.status)
+        } else {
+            stderr.trim().to_string()
+        });
+    }
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    Ok(stdout.lines().next().unwrap_or("comando respondeu sem texto").to_string())
 }
 
 fn find_executable(name: &str) -> Option<PathBuf> {
@@ -360,6 +389,7 @@ mod tests {
             edition: GameEdition::Trial,
             checks: Vec::new(),
             umu_run: Some(PathBuf::from("/usr/bin/umu-run")),
+            umu_works: true,
             game_executable: Some(PathBuf::from("/tmp/Minecraft.Windows.exe")),
             legacy_launcher_installed: false,
         };
