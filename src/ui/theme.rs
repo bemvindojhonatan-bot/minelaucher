@@ -1,7 +1,5 @@
 //! Centralized visual theme for the native GTK interface.
 
-use gtk::prelude::*;
-
 pub fn install() {
     let css = gtk::CssProvider::new();
     css.load_from_data(r#"
