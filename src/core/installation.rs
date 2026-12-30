@@ -30,7 +30,9 @@ pub fn detect_bedrock_environment() -> BedrockEnvironment {
 
     let data_exists = data_dir.as_ref().is_some_and(|path| path.is_dir());
 
-    let status = if flatpak.is_some() || data_exists {
+    // A leftover data directory is not proof that the application is installed.
+    // Only a successful Flatpak query is treated as a launchable installation.
+    let status = if flatpak.is_some() {
         InstallStatus::Detected
     } else if platform.flatpak_available() {
         InstallStatus::NotDetected
@@ -45,7 +47,7 @@ pub fn detect_bedrock_environment() -> BedrockEnvironment {
         notes.push("BedrockOnLinux foi encontrado como aplicativo Flatpak.".to_string());
     }
     if data_exists {
-        notes.push("A pasta de dados do BedrockOnLinux foi encontrada.".to_string());
+        notes.push("A pasta de dados do BedrockOnLinux foi encontrada (isso não confirma que o app está instalado).".to_string());
     }
     if notes.is_empty() {
         notes.push("Nenhuma instalação conhecida foi identificada.".to_string());
