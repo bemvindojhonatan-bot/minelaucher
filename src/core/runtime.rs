@@ -1,0 +1,321 @@
+//! Runtime discovery and edition diagnostics for the independent MineLaucher engine.
+//!
+//! This module is intentionally read-only. It never downloads Minecraft, changes
+//! another launcher, or treats a local executable as proof of ownership.
+
+use std::env;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+
+use super::installation::{detect_bedrock_environment, InstallStatus};
+use super::paths::LauncherPaths;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameEdition {
+    Trial,
+    Full,
+}
+
+impl GameEdition {
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Trial => "trial",
+            Self::Full => "full",
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Trial => "Minecraft de avaliação",
+            Self::Full => "Minecraft completo",
+        }
+    }
+
+    pub fn folder_name(self) -> &'static str {
+        self.id()
+    }
+
+    fn override_env(self) -> &'static str {
+        match self {
+            Self::Trial => "MINELAUCHER_TRIAL_EXE",
+            Self::Full => "MINELAUCHER_FULL_EXE",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckLevel {
+    Ready,
+    Warning,
+    Missing,
+    Blocked,
+}
+
+impl CheckLevel {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Ready => "OK",
+            Self::Warning => "ATENÇÃO",
+            Self::Missing => "AUSENTE",
+            Self::Blocked => "PENDENTE",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct RuntimeCheck {
+    pub name: &'static str,
+    pub level: CheckLevel,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct RuntimeReport {
+    pub edition: GameEdition,
+    pub checks: Vec<RuntimeCheck>,
+    pub umu_run: Option<PathBuf>,
+    pub game_executable: Option<PathBuf>,
+    pub legacy_launcher_installed: bool,
+}
+
+impl RuntimeReport {
+    /// True only when the host runner and the selected edition's executable exist.
+    /// This does not imply that Microsoft has authorized the account or game.
+    pub fn runtime_files_ready(&self) -> bool {
+        self.umu_run.is_some() && self.game_executable.is_some()
+    }
+
+    pub fn summary(&self) -> &'static str {
+        if self.runtime_files_ready() {
+            "Arquivos do runtime encontrados. A autenticação e a licença ainda precisam ser verificadas."
+        } else {
+            "Ainda faltam componentes para preparar a inicialização independente."
+        }
+    }
+
+    pub fn format_text(&self) -> String {
+        let mut output = format!("DIAGNÓSTICO — {}\n\n", self.edition.title());
+        for check in &self.checks {
+            output.push_str(&format!(
+                "[{}] {}\n{}\n\n",
+                check.level.label(),
+                check.name,
+                check.detail
+            ));
+        }
+
+        output.push_str(
+            "SEGURANÇA DE ACESSO\n[PENDENTE] A autenticação Microsoft e a validação oficial da licença ainda não estão conectadas. Por isso, o MineLaucher não libera a inicialização independente nesta etapa.\n\n"
+        );
+        output.push_str(self.summary());
+        output
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct RuntimeManager {
+    paths: LauncherPaths,
+}
+
+impl RuntimeManager {
+    pub fn new(paths: LauncherPaths) -> Self {
+        Self { paths }
+    }
+
+    pub fn inspect(&self, edition: GameEdition) -> RuntimeReport {
+        let mut checks = Vec::new();
+
+        let umu_run = find_executable("umu-run");
+        checks.push(match &umu_run {
+            Some(path) => RuntimeCheck {
+                name: "UMU / Proton",
+                level: CheckLevel::Ready,
+                detail: format!(
+                    "umu-run encontrado em {}. O UMU pode usar o UMU-Proton padrão sem exigir o cliente Steam.",
+                    path.display()
+                ),
+            },
+            None => RuntimeCheck {
+                name: "UMU / Proton",
+                level: CheckLevel::Missing,
+                detail: "O comando umu-run não foi encontrado no PATH. A inicialização independente depende de um runtime compatível.".to_string(),
+            },
+        });
+
+        let game_executable = self.find_game_executable(edition);
+        checks.push(match &game_executable {
+            Some(path) => RuntimeCheck {
+                name: "Arquivos do Minecraft",
+                level: CheckLevel::Ready,
+                detail: format!(
+                    "Executável localizado em {}. Isso confirma apenas a presença do arquivo, não a licença.",
+                    path.display()
+                ),
+            },
+            None => RuntimeCheck {
+                name: "Arquivos do Minecraft",
+                level: CheckLevel::Missing,
+                detail: format!(
+                    "Nenhum executável conhecido foi encontrado. Pasta esperada: {}. Você também pode definir {} com o caminho de uma instalação oficial compatível.",
+                    self.edition_dir(edition).display(),
+                    edition.override_env()
+                ),
+            },
+        });
+
+        let vulkan = find_executable("vulkaninfo");
+        checks.push(match vulkan {
+            Some(path) => RuntimeCheck {
+                name: "Vulkan",
+                level: CheckLevel::Ready,
+                detail: format!("Ferramenta vulkaninfo encontrada em {}.", path.display()),
+            },
+            None => RuntimeCheck {
+                name: "Vulkan",
+                level: CheckLevel::Warning,
+                detail: "vulkaninfo não foi encontrado. Isso não prova que o driver Vulkan está ausente; a verificação gráfica detalhada ainda não foi executada.".to_string(),
+            },
+        });
+
+        let legacy_launcher_installed = matches!(
+            detect_bedrock_environment().status,
+            InstallStatus::Detected
+        );
+        checks.push(RuntimeCheck {
+            name: "Compatibilidade BedrockOnLinux",
+            level: if legacy_launcher_installed {
+                CheckLevel::Ready
+            } else {
+                CheckLevel::Warning
+            },
+            detail: if legacy_launcher_installed {
+                "A instalação Flatpak do BedrockOnLinux foi detectada. Ela continua disponível como integração legada, separada do motor independente.".to_string()
+            } else {
+                "BedrockOnLinux não foi detectado. O motor independente não depende desse aplicativo.".to_string()
+            },
+        });
+
+        checks.push(RuntimeCheck {
+            name: "Autenticação e licença",
+            level: CheckLevel::Blocked,
+            detail: "Ainda não conectadas. O login Microsoft, Xbox Live/XSTS e a validação de acesso ao Minecraft precisam ser concluídos antes de liberar Jogar.".to_string(),
+        });
+
+        RuntimeReport {
+            edition,
+            checks,
+            umu_run,
+            game_executable,
+            legacy_launcher_installed,
+        }
+    }
+
+    pub fn edition_dir(&self, edition: GameEdition) -> PathBuf {
+        self.paths.data_dir.join("games").join(edition.folder_name())
+    }
+
+    fn find_game_executable(&self, edition: GameEdition) -> Option<PathBuf> {
+        if let Some(configured) = env::var_os(edition.override_env()) {
+            let path = PathBuf::from(configured);
+            if is_game_executable(&path) {
+                return path.canonicalize().ok().or(Some(path));
+            }
+        }
+
+        let root = self.edition_dir(edition);
+        find_game_file(&root)
+    }
+}
+
+fn find_executable(name: &str) -> Option<PathBuf> {
+    let path = env::var_os("PATH")?;
+    for directory in env::split_paths(&path) {
+        let candidate = directory.join(name);
+        if is_executable_file(&candidate) {
+            return candidate.canonicalize().ok().or(Some(candidate));
+        }
+    }
+    None
+}
+
+fn is_executable_file(path: &Path) -> bool {
+    let Ok(metadata) = fs::metadata(path) else {
+        return false;
+    };
+    metadata.is_file() && metadata.permissions().mode() & 0o111 != 0
+}
+
+fn is_game_executable(path: &Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+    matches!(
+        path.file_name()
+            .and_then(|name| name.to_str())
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
+        Some("minecraft.windows.exe" | "minecraft.exe")
+    )
+}
+
+fn find_game_file(root: &Path) -> Option<PathBuf> {
+    if !root.is_dir() {
+        return None;
+    }
+
+    let mut pending = vec![(root.to_path_buf(), 0usize)];
+    while let Some((directory, depth)) = pending.pop() {
+        let entries = fs::read_dir(&directory).ok()?;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let file_type = entry.file_type().ok()?;
+            if file_type.is_file() && is_game_executable(&path) {
+                return path.canonicalize().ok().or(Some(path));
+            }
+            if file_type.is_dir() && depth < 4 {
+                pending.push((path, depth + 1));
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn editions_have_separate_storage_and_environment_overrides() {
+        assert_ne!(GameEdition::Trial.folder_name(), GameEdition::Full.folder_name());
+        assert_ne!(GameEdition::Trial.override_env(), GameEdition::Full.override_env());
+        assert_eq!(GameEdition::Trial.id(), "trial");
+        assert_eq!(GameEdition::Full.id(), "full");
+    }
+
+    #[test]
+    fn game_executable_detection_is_case_insensitive() {
+        assert!(is_game_executable(Path::new("/tmp/Minecraft.Windows.exe")));
+        assert!(is_game_executable(Path::new("/tmp/minecraft.exe")));
+        assert!(!is_game_executable(Path::new("/tmp/not-minecraft.exe")));
+    }
+
+    #[test]
+    fn executable_detection_rejects_directories() {
+        assert!(!is_executable_file(Path::new("/tmp")));
+    }
+
+    #[test]
+    fn runtime_files_do_not_claim_license_verification() {
+        let report = RuntimeReport {
+            edition: GameEdition::Trial,
+            checks: Vec::new(),
+            umu_run: Some(PathBuf::from("/usr/bin/umu-run")),
+            game_executable: Some(PathBuf::from("/tmp/Minecraft.Windows.exe")),
+            legacy_launcher_installed: false,
+        };
+        assert!(report.runtime_files_ready());
+        assert!(report.format_text().contains("licença"));
+        assert!(report.format_text().contains("não estão conectadas"));
+    }
+}
