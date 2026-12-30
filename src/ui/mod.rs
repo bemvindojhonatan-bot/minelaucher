@@ -9,7 +9,6 @@ pub fn build_ui(app: &adw::Application) {
         .title("MineLaucher")
         .default_width(1100)
         .default_height(700)
-        .default_size(1100, 700)
         .build();
 
     let css = gtk::CssProvider::new();
@@ -154,6 +153,7 @@ pub fn build_ui(app: &adw::Application) {
         navigation.add_named(&page, Some(name));
     }
 
+    let mut first_button: Option<gtk::ToggleButton> = None;
     for (name, label) in [
         ("addons", "Addons"),
         ("mcpdl", "MCPDL"),
@@ -162,6 +162,11 @@ pub fn build_ui(app: &adw::Application) {
         let button = gtk::ToggleButton::with_label(label);
         button.add_css_class("nav-button");
         button.set_hexpand(true);
+        if let Some(first) = &first_button {
+            button.set_group(Some(first));
+        } else {
+            first_button = Some(button.clone());
+        }
         button.set_active(name == "addons");
 
         let stack = navigation.clone();
