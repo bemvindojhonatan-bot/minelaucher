@@ -7,7 +7,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 ### Implementado
 - Interface GTK4 com tema escuro violeta e navegação entre Launcher, Addons, MCPDL e CurseForge.
 - Seleção dos perfis de avaliação e completo, com diretórios separados.
-- Diagnóstico local de UMU/Proton, executável do jogo, Vulkan e integração legada.
+- Diagnóstico local de arquitetura da CPU, distribuição Linux, Vulkan/ICD, UMU/Proton, executável do jogo e integração legada.
 - Preparação e visualização de um plano de execução UMU, sem iniciar o jogo antes da validação de acesso.
 - Prefixos Wine separados por edição (`prefixes/trial` e `prefixes/full`).
 - Descoberta somente leitura de executáveis locais; a presença do arquivo não comprova licença.
@@ -33,7 +33,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 
 Os itens planejados não são apresentados como funcionalidades já disponíveis.
 
-## Requisitos de desenvolvimento
+## Arquitetura do runtime Bedrock\n\nA análise do fluxo do BedrockOnLinux e o plano do motor independente estão documentados em [docs/bedrock-runtime-architecture.md](docs/bedrock-runtime-architecture.md). Os perfis Avaliação e Completo mantêm pastas e prefixos separados, mas ambos continuam sujeitos às exigências oficiais de autenticação e licença.\n\n## Requisitos de desenvolvimento
 
 Em Debian/Kali:
 
