@@ -312,7 +312,7 @@ impl RuntimeManager {
                 checks.push(RuntimeCheck {
                     name: "Plano de execução UMU",
                     level: CheckLevel::Missing,
-                    detail: "O plano será criado quando umu-run responder ao teste e o executável da edição for localizado.".to_string(),
+                    detail: "O plano será criado quando UMU responder ao teste, um engine Proton/WineGDK compatível estiver configurado e o executável da edição for localizado.".to_string(),
                 });
                 None
             }
