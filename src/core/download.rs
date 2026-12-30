@@ -160,9 +160,7 @@ impl DownloadManager {
             request = request.header(header::RANGE, format!("bytes={existing}-"));
         }
 
-        let response = request.send().await?.error_for_status_ref().map_err(|error| {
-            DownloadError::Http(error)
-        })?;
+        let response = request.send().await?.error_for_status()?;
 
         let append = existing > 0 && response.status() == StatusCode::PARTIAL_CONTENT;
         let resumed = append;
