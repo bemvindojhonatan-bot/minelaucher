@@ -33,7 +33,11 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 
 Os itens planejados não são apresentados como funcionalidades já disponíveis.
 
-## Arquitetura do runtime Bedrock\n\nA análise do fluxo do BedrockOnLinux e o plano do motor independente estão documentados em [docs/bedrock-runtime-architecture.md](docs/bedrock-runtime-architecture.md). Os perfis Avaliação e Completo mantêm pastas e prefixos separados, mas ambos continuam sujeitos às exigências oficiais de autenticação e licença.\n\n## Requisitos de desenvolvimento
+## Arquitetura do runtime Bedrock
+
+A análise do fluxo do BedrockOnLinux e o plano do motor independente estão documentados em [docs/bedrock-runtime-architecture.md](docs/bedrock-runtime-architecture.md). Os perfis Avaliação e Completo mantêm pastas e prefixos separados, mas ambos continuam sujeitos às exigências oficiais de autenticação e licença.
+
+## Requisitos de desenvolvimento
 
 Em Debian/Kali:
 
