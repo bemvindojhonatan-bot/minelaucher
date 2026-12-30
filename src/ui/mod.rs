@@ -476,6 +476,10 @@ fn build_launcher_page(
         results_for_diagnose.append(&security);
     });
 
+    // Populate the runtime report as soon as the Launcher page is built.
+    // The same button remains available for manual re-checks.
+    diagnose.emit_clicked();
+
     page.append(&diagnostic_card);
 
     page.append(&label("PASTAS DOS PERFIS", "section-heading"));
