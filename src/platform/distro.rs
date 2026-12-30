@@ -3,7 +3,6 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
 use std::process::Command;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -112,7 +111,7 @@ mod tests {
 
     #[test]
     fn parses_os_release_values() {
-        let values = parse_os_release("ID=debian\\nPRETTY_NAME=\\\"Debian GNU/Linux\\\"\\nID_LIKE=debian");
+        let values = parse_os_release("ID=debian\nPRETTY_NAME=\"Debian GNU/Linux\"\nID_LIKE=debian");
         assert_eq!(values.get("ID").map(String::as_str), Some("debian"));
         assert_eq!(values.get("PRETTY_NAME").map(String::as_str), Some("Debian GNU/Linux"));
     }
