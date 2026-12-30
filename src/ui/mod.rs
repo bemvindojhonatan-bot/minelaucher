@@ -1,7 +1,6 @@
 // Native GTK user interface for MineLaucher.
 
 use adw::prelude::*;
-use gtk::prelude::*;
 
 fn info_card(title: &str, description: &str, tag: &str) -> gtk::Box {
     let card = gtk::Box::new(gtk::Orientation::Vertical, 9);
@@ -29,6 +28,22 @@ fn info_card(title: &str, description: &str, tag: &str) -> gtk::Box {
 }
 
 pub fn build_ui(app: &adw::Application) {
+    use crate::core::game_manager::{GameManager, GameState};
+    use crate::core::logger::{write_log, LogLevel};
+    use crate::core::paths::LauncherPaths;
+
+    let paths = LauncherPaths::discover();
+    let startup_log = paths.data_dir.join("logs").join("minelaucher.log");
+    let _ = paths.create_owned_dirs();
+    let _ = write_log(&startup_log, LogLevel::Info, "MineLaucher iniciado");
+
+    let game_manager = GameManager::detect();
+    let initial_status = match game_manager.state() {
+        GameState::Ready => "BedrockOnLinux detectado",
+        GameState::NotInstalled => "BedrockOnLinux não encontrado",
+        GameState::DetectionUnavailable(_) => "Não foi possível verificar o ambiente",
+    };
+
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("MineLaucher")
@@ -280,7 +295,7 @@ pub fn build_ui(app: &adw::Application) {
     status_box.set_halign(gtk::Align::Center);
     let dot = gtk::Label::new(Some("●"));
     dot.add_css_class("status-dot");
-    let status = gtk::Label::new(Some("Launcher pronto"));
+    let status = gtk::Label::new(Some(initial_status));
     status.add_css_class("muted");
     status_box.append(&dot);
     status_box.append(&status);
@@ -295,8 +310,19 @@ pub fn build_ui(app: &adw::Application) {
     });
 
     let status_for_play = status.clone();
+    let log_for_play = startup_log.clone();
     play.connect_clicked(move |_| {
-        status_for_play.set_text("O inicializador do jogo será conectado nesta etapa.");
+        let manager = GameManager::detect();
+        match manager.launch() {
+            Ok(_child) => {
+                status_for_play.set_text("BedrockOnLinux iniciado");
+                let _ = write_log(&log_for_play, LogLevel::Info, "BedrockOnLinux iniciado pelo launcher");
+            }
+            Err(error) => {
+                status_for_play.set_text(&format!("Não foi possível iniciar: {error}"));
+                let _ = write_log(&log_for_play, LogLevel::Error, format!("Falha ao iniciar BedrockOnLinux: {error}"));
+            }
+        }
     });
 
     footer.append(&account);
