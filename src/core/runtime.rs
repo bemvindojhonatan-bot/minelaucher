@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::env;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -270,7 +270,7 @@ impl RuntimeManager {
         checks.push(match &proton_path {
             Some(path) => RuntimeCheck {
                 name: "Engine Proton / WineGDK",
-                level: CheckLevel.Ready,
+                level: CheckLevel::Ready,
                 detail: format!(
                     "Engine personalizado encontrado em {}. Confirme que esta build é compatível com Bedrock/GDK; o caminho detectado não garante compatibilidade.",
                     path.display()
@@ -278,7 +278,7 @@ impl RuntimeManager {
             },
             None => RuntimeCheck {
                 name: "Engine Proton / WineGDK",
-                level: CheckLevel.Warning,
+                level: CheckLevel::Warning,
                 detail: format!(
                     "Nenhum engine foi configurado. Defina MINELAUCHER_PROTON_PATH ou coloque uma build compatível com Bedrock em {}. O Proton padrão do UMU não será considerado compatível automaticamente.",
                     self.managed_proton_path().display()
@@ -459,6 +459,7 @@ impl RuntimeManager {
         let manifest_paths = manifests.iter()
             .filter(|directory| directory.is_dir())
             .flat_map(|directory| fs::read_dir(directory).into_iter().flatten())
+            .filter_map(Result::ok)
             .map(|entry| entry.path())
             .filter(|path| {
                 path.is_file()
@@ -647,6 +648,7 @@ fn find_game_file(root: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ffi::OsStr;
 
     #[test]
     fn host_architecture_check_is_explicit_about_arm_support() {
