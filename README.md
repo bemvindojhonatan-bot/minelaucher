@@ -5,7 +5,10 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 ## Estado do projeto
 
 ### Implementado
-- Interface GTK4 com tema escuro violeta e navegação entre Addons, MCPDL e CurseForge.
+- Interface GTK4 com tema escuro violeta e navegação entre Launcher, Addons, MCPDL e CurseForge.
+- Seleção dos perfis de avaliação e completo, com diretórios separados.
+- Diagnóstico local de UMU/Proton, executável do jogo, Vulkan e integração legada.
+- Descoberta somente leitura de executáveis locais; a presença do arquivo não comprova licença.
 - Detecção do aplicativo BedrockOnLinux instalado via Flatpak.
 - Ação **Jogar** inicia o BedrockOnLinux quando ele está instalado.
 - Pastas de configuração, dados e cache seguem os diretórios XDG.
@@ -17,7 +20,8 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 
 ### Ainda planejado
 - Login e perfil MineLaucher.
-- Autenticação Microsoft oficial e verificação de licença, sem armazenar senha Microsoft.
+- Autenticação Microsoft oficial (Device Code Flow), Xbox Live/XSTS e verificação de licença, sem armazenar senha Microsoft.
+- Motor independente de execução Bedrock via UMU/Proton, liberado somente após validação oficial de acesso.
 - Catálogo e pesquisa reais para MCPDL e CurseForge.
 - Gerenciador visual de arquivos e addons.
 - Progresso de downloads conectado à interface.
@@ -52,4 +56,13 @@ cargo run
 
 ## Integração Bedrock
 
-O MineLaucher não baixa nem distribui o jogo. A ação **Jogar** inicia a instalação existente do BedrockOnLinux quando detectada via Flatpak. A aquisição do Minecraft e a autenticação devem ocorrer pelos canais oficiais compatíveis.
+O MineLaucher não baixa nem distribui o jogo. O painel independente separa os perfis **Avaliação** e **Completo** e diagnostica requisitos locais. A autenticação Microsoft, a validação da licença e a inicialização independente ainda não estão concluídas. A ação **Abrir legado** inicia o BedrockOnLinux quando ele já está instalado via Flatpak. A aquisição do Minecraft e a autenticação devem ocorrer pelos canais oficiais compatíveis.
+
+### Diagnóstico e pastas
+
+Os arquivos de cada perfil devem ficar em:
+
+- `~/.local/share/minelaucher/games/trial/`
+- `~/.local/share/minelaucher/games/full/`
+
+Opcionalmente, o executável de cada perfil pode ser definido pelas variáveis `MINELAUCHER_TRIAL_EXE` ou `MINELAUCHER_FULL_EXE`. O diagnóstico procura `Minecraft.Windows.exe` ou `Minecraft.exe` e não verifica direitos de acesso.
