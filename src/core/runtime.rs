@@ -266,10 +266,14 @@ fn find_game_file(root: &Path) -> Option<PathBuf> {
 
     let mut pending = vec![(root.to_path_buf(), 0usize)];
     while let Some((directory, depth)) = pending.pop() {
-        let entries = fs::read_dir(&directory).ok()?;
+        let Ok(entries) = fs::read_dir(&directory) else {
+            continue;
+        };
         for entry in entries.flatten() {
             let path = entry.path();
-            let file_type = entry.file_type().ok()?;
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
             if file_type.is_file() && is_game_executable(&path) {
                 return path.canonicalize().ok().or(Some(path));
             }
