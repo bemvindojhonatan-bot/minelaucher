@@ -1,1 +1,4 @@
-// Core launcher logic. Keep this module independent from GTK.
+//! Launcher business logic. This module must not depend on GTK.
+
+pub mod installation;
+pub mod paths;
