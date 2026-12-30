@@ -6,3 +6,4 @@ pub mod game_manager;
 pub mod installation;
 pub mod logger;
 pub mod paths;
+pub mod runtime;
