@@ -36,6 +36,14 @@ impl GameEdition {
         self.id()
     }
 
+    pub fn from_id(value: &str) -> Self {
+        if value.trim().eq_ignore_ascii_case("full") {
+            Self::Full
+        } else {
+            Self::Trial
+        }
+    }
+
     fn override_env(self) -> &'static str {
         match self {
             Self::Trial => "MINELAUCHER_TRIAL_EXE",
@@ -121,6 +129,32 @@ pub struct RuntimeManager {
 impl RuntimeManager {
     pub fn new(paths: LauncherPaths) -> Self {
         Self { paths }
+    }
+
+    /// Reads the last selected edition. Evaluation is the safe first-run default.
+    pub fn preferred_edition(&self) -> GameEdition {
+        let preference = self.paths.config_dir.join("selected-edition");
+        let value = fs::read_to_string(preference).unwrap_or_default();
+        GameEdition::from_id(&value)
+    }
+
+    pub fn set_preferred_edition(&self, edition: GameEdition) -> Result<(), String> {
+        fs::create_dir_all(&self.paths.config_dir).map_err(|error| error.to_string())?;
+        fs::write(self.paths.config_dir.join("selected-edition"), edition.id())
+            .map_err(|error| error.to_string())
+    }
+
+    /// Saves a user-selected executable path without copying or modifying the game.
+    pub fn set_game_executable(&self, edition: GameEdition, path: &Path) -> Result<PathBuf, String> {
+        if !is_game_executable(path) {
+            return Err("Selecione Minecraft.Windows.exe ou Minecraft.exe.".to_string());
+        }
+        let canonical = path.canonicalize().map_err(|error| error.to_string())?;
+        let config_dir = self.paths.config_dir.join("game-paths");
+        fs::create_dir_all(&config_dir).map_err(|error| error.to_string())?;
+        fs::write(config_dir.join(format!("{}.txt", edition.id())), canonical.as_os_str().to_string_lossy().as_bytes())
+            .map_err(|error| error.to_string())?;
+        Ok(canonical)
     }
 
     pub fn inspect(&self, edition: GameEdition) -> RuntimeReport {
@@ -216,6 +250,16 @@ impl RuntimeManager {
     }
 
     fn find_game_executable(&self, edition: GameEdition) -> Option<PathBuf> {
+        let saved_path = self.paths.config_dir
+            .join("game-paths")
+            .join(format!("{}.txt", edition.id()));
+        if let Ok(saved) = fs::read_to_string(saved_path) {
+            let path = PathBuf::from(saved.trim());
+            if is_game_executable(&path) {
+                return path.canonicalize().ok().or(Some(path));
+            }
+        }
+
         if let Some(configured) = env::var_os(edition.override_env()) {
             let path = PathBuf::from(configured);
             if is_game_executable(&path) {
