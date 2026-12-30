@@ -4,14 +4,14 @@ use gtk::prelude::*;
 use std::path::Path;
 use std::process::Command;
 
-fn label(text: &str, class: &str) -> gtk::Label {
+pub(super) fn label(text: &str, class: &str) -> gtk::Label {
     let value = gtk::Label::new(Some(text));
     value.add_css_class(class);
     value.set_halign(gtk::Align::Start);
     value
 }
 
-fn open_folder(path: &Path) -> Result<(), String> {
+pub(super) fn open_folder(path: &Path) -> Result<(), String> {
     std::fs::create_dir_all(path).map_err(|error| error.to_string())?;
     Command::new("xdg-open")
         .arg(path)
@@ -20,7 +20,7 @@ fn open_folder(path: &Path) -> Result<(), String> {
         .map_err(|error| format!("Não foi possível abrir a pasta: {error}"))
 }
 
-fn show_message(parent: &impl IsA<gtk::Window>, title: &str, body: &str) {
+pub(super) fn show_message(parent: &impl IsA<gtk::Window>, title: &str, body: &str) {
     let dialog = gtk::MessageDialog::builder()
         .transient_for(parent)
         .modal(true)
@@ -52,7 +52,7 @@ fn make_card(tag: &str, title: &str, description: &str) -> gtk::Box {
     card
 }
 
-fn make_page(title: &str, subtitle: &str, hero_tag: &str, hero_title: &str,
+pub(super) fn make_page(title: &str, subtitle: &str, hero_tag: &str, hero_title: &str,
              hero_text: &str, cards: [(&str, &str, &str); 2]) -> gtk::Box {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 18);
     page.add_css_class("page");
