@@ -9,7 +9,7 @@ use std::{
 };
 
 use futures_util::{stream, StreamExt};
-use reqwest::{header, Client, StatusCode};
+use reqwest::{header, Client, StatusCode, Url};
 use sha2::{Digest, Sha256};
 use tokio::{
     fs::{self, File, OpenOptions},
@@ -124,9 +124,7 @@ impl DownloadManager {
         task: DownloadTask,
         progress: Option<tokio::sync::mpsc::UnboundedSender<DownloadProgress>>,
     ) -> Result<DownloadReport, DownloadError> {
-        if task.url.trim().is_empty() {
-            return Err(DownloadError::InvalidUrl(task.url));
-        }
+        let url = parse_download_url(&task.url)?;
 
         if let Some(parent) = task.destination.parent().filter(|p| !p.as_os_str().is_empty()) {
             fs::create_dir_all(parent).await?;
@@ -155,12 +153,31 @@ impl DownloadManager {
             Err(error) => return Err(error.into()),
         };
 
-        let mut request = self.client.get(&task.url);
+        let mut request = self.client.get(url.clone());
         if existing > 0 {
             request = request.header(header::RANGE, format!("bytes={existing}-"));
         }
 
-        let response = request.send().await?.error_for_status()?;
+        let mut response = request.send().await?;
+        if existing > 0 {
+            let expected_prefix = format!("bytes {existing}-");
+            let valid_range = response.status() == StatusCode::PARTIAL_CONTENT
+                && response
+                    .headers()
+                    .get(header::CONTENT_RANGE)
+                    .and_then(|value| value.to_str().ok())
+                    .is_some_and(|value| value.starts_with(&expected_prefix));
+
+            // Never append unless the server confirms the exact requested offset.
+            // Restart from byte zero for ignored or invalid range responses.
+            if !valid_range {
+                response = self.client.get(url).send().await?;
+            }
+        }
+
+        if !response.status().is_success() {
+            return Err(DownloadError::HttpStatus(response.status()));
+        }
 
         let append = existing > 0 && response.status() == StatusCode::PARTIAL_CONTENT;
         let resumed = append;
@@ -229,6 +246,14 @@ impl DownloadManager {
     }
 }
 
+fn parse_download_url(value: &str) -> Result<Url, DownloadError> {
+    let url = Url::parse(value).map_err(|_| DownloadError::InvalidUrl(value.to_owned()))?;
+    if !matches!(url.scheme(), "https" | "http") || url.host_str().is_none() {
+        return Err(DownloadError::InvalidUrl(value.to_owned()));
+    }
+    Ok(url)
+}
+
 fn partial_path(destination: &Path) -> PathBuf {
     let mut name = destination.as_os_str().to_owned();
     name.push(".part");
@@ -264,6 +289,15 @@ async fn hash_into(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn download_urls_require_http_or_https_hosts() {
+        assert!(parse_download_url("https://example.com/file.zip").is_ok());
+        assert!(parse_download_url("http://localhost/file.zip").is_ok());
+        assert!(parse_download_url("").is_err());
+        assert!(parse_download_url("file:///etc/passwd").is_err());
+        assert!(parse_download_url("javascript:alert(1)").is_err());
+    }
 
     #[test]
     fn partial_path_keeps_original_name() {
