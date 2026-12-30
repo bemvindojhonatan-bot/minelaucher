@@ -250,18 +250,19 @@ impl RuntimeManager {
     }
 
     fn find_game_executable(&self, edition: GameEdition) -> Option<PathBuf> {
-        let saved_path = self.paths.config_dir
-            .join("game-paths")
-            .join(format!("{}.txt", edition.id()));
-        if let Ok(saved) = fs::read_to_string(saved_path) {
-            let path = PathBuf::from(saved.trim());
+        // Explicit environment overrides take precedence over the saved UI choice.
+        if let Some(configured) = env::var_os(edition.override_env()) {
+            let path = PathBuf::from(configured);
             if is_game_executable(&path) {
                 return path.canonicalize().ok().or(Some(path));
             }
         }
 
-        if let Some(configured) = env::var_os(edition.override_env()) {
-            let path = PathBuf::from(configured);
+        let saved_path = self.paths.config_dir
+            .join("game-paths")
+            .join(format!("{}.txt", edition.id()));
+        if let Ok(saved) = fs::read_to_string(saved_path) {
+            let path = PathBuf::from(saved.trim());
             if is_game_executable(&path) {
                 return path.canonicalize().ok().or(Some(path));
             }
