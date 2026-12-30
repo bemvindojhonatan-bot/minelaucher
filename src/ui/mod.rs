@@ -287,9 +287,9 @@ pub fn build_ui(app: &adw::Application) {
     heading_box.append(&label("Central MineLaucher", "top-title"));
 
     let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some("Pesquisar na biblioteca"));
+    search.set_placeholder_text(Some("Ir para seção…"));
     search.add_css_class("search-entry");
-    search.set_tooltip_text(Some("Pesquisa local: MCPDL e CurseForge ainda não estão conectados"));
+    search.set_tooltip_text(Some("Digite Addons, MCPDL, CurseForge ou Configurações"));
     let profile = gtk::Button::with_label("◉  Perfil");
     profile.add_css_class("profile-button");
     let parent = window.clone();
@@ -322,6 +322,31 @@ pub fn build_ui(app: &adw::Application) {
     status.set_ellipsize(gtk::pango::EllipsizeMode::End);
     status_pill.append(&status_dot);
     status_pill.append(&status);
+
+    let stack_for_search = stack.clone();
+    let status_for_search = status.clone();
+    search.connect_search_changed(move |entry| {
+        let query = entry.text().trim().to_lowercase();
+        let target = if query.is_empty() {
+            Some(("addons", "Biblioteca de addons."))
+        } else if "addons".contains(&query) || query.contains("addon") {
+            Some(("addons", "Seção Addons selecionada."))
+        } else if "mcpdl".contains(&query) {
+            Some(("mcpdl", "Seção MCPDL selecionada."))
+        } else if "curseforge".contains(&query) || query.contains("curse") {
+            Some(("curseforge", "Seção CurseForge selecionada."))
+        } else if "configurações".contains(&query) || query.contains("config") {
+            Some(("settings", "Configurações selecionadas."))
+        } else {
+            None
+        };
+        if let Some((page, message)) = target {
+            stack_for_search.set_visible_child_name(page);
+            status_for_search.set_text(message);
+        } else {
+            status_for_search.set_text("Seção não encontrada. Tente Addons, MCPDL, CurseForge ou Configurações.");
+        }
+    });
 
     let refresh = gtk::Button::with_label("↻");
     refresh.add_css_class("quiet-button");
