@@ -208,7 +208,7 @@ impl RuntimeManager {
     pub fn inspect(&self, edition: GameEdition) -> RuntimeReport {
         let mut checks = Vec::new();
 
-        let umu_run = find_executable("umu-run");
+        let umu_run = self.find_umu();
         let umu_probe = umu_run.as_deref().map(probe_umu);
         let umu_works = matches!(umu_probe.as_ref(), Some(Ok(_)));
         checks.push(match (&umu_run, umu_probe) {
@@ -229,7 +229,10 @@ impl RuntimeManager {
             _ => RuntimeCheck {
                 name: "UMU / Proton",
                 level: CheckLevel::Missing,
-                detail: "O comando umu-run não foi encontrado no PATH. A inicialização independente depende de um runtime compatível.".to_string(),
+                detail: format!(
+                    "umu-run não foi encontrado em {} nem no PATH. A pasta interna fica reservada para o runtime gerenciado.",
+                    self.managed_umu_path().display()
+                ),
             },
         });
 
@@ -340,6 +343,19 @@ impl RuntimeManager {
 
     pub fn prefix_dir(&self, edition: GameEdition) -> PathBuf {
         self.paths.data_dir.join("prefixes").join(edition.folder_name())
+    }
+
+    /// Location reserved for a launcher-managed UMU installation.
+    pub fn managed_umu_path(&self) -> PathBuf {
+        self.paths.data_dir.join("runtime").join("umu").join("umu-run")
+    }
+
+    fn find_umu(&self) -> Option<PathBuf> {
+        let managed = self.managed_umu_path();
+        if is_executable_file(&managed) {
+            return managed.canonicalize().ok().or(Some(managed));
+        }
+        find_executable("umu-run")
     }
 
     /// Creates an UMU process description without executing it.
@@ -516,6 +532,22 @@ mod tests {
         if Path::new("/bin/false").exists() {
             assert!(probe_umu(Path::new("/bin/false")).is_err());
         }
+    }
+
+    #[test]
+    fn managed_umu_binary_has_priority_over_system_path() {
+        let paths = temporary_paths("managed-umu");
+        let manager = RuntimeManager::new(paths.clone());
+        let bundled = manager.managed_umu_path();
+        fs::create_dir_all(bundled.parent().unwrap()).unwrap();
+        fs::write(&bundled, b"test-binary").unwrap();
+        let mut permissions = fs::metadata(&bundled).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&bundled, permissions).unwrap();
+
+        assert_eq!(manager.find_umu(), bundled.canonicalize().ok());
+
+        let _ = fs::remove_dir_all(paths.data_dir.parent().unwrap());
     }
 
     #[test]
