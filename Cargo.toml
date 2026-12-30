@@ -1,0 +1,10 @@
+[package]
+name = "minelaucher"
+version = "0.1.0"
+edition = "2021"
+description = "Native Minecraft launcher for Linux"
+license = "MIT"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.10" }
+adw = { package = "libadwaita", version = "0.8", features = ["v1_5"] }
