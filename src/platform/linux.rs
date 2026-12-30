@@ -24,14 +24,23 @@ impl LinuxPlatform {
     }
 
     /// Returns an app only when Flatpak confirms that the exact ID is installed.
+    /// Checks the user installation first, then the system installation.
     pub fn flatpak_info(&self, app_id: &str) -> Option<FlatpakApp> {
-        let output = Command::new("flatpak")
+        let user_install = Command::new("flatpak")
             .args(["info", "--user", app_id])
             .output()
-            .or_else(|_| Command::new("flatpak").args(["info", app_id]).output())
-            .ok()?;
+            .is_ok_and(|output| output.status.success());
 
-        output.status.success().then(|| FlatpakApp {
+        let system_install = if user_install {
+            false
+        } else {
+            Command::new("flatpak")
+                .args(["info", "--system", app_id])
+                .output()
+                .is_ok_and(|output| output.status.success())
+        };
+
+        (user_install || system_install).then(|| FlatpakApp {
             app_id: app_id.to_string(),
         })
     }
