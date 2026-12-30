@@ -102,82 +102,95 @@ pub fn build_ui(app: &adw::Application) {
 
     let css = gtk::CssProvider::new();
     css.load_from_data(r#"
-        window, .shell { background: #0c0b13; color: #f5f1ff; }
+        window, .shell { background: #090811; color: #f7f2ff; }
         .sidebar {
-            background: #12101d; border-right: 1px solid #29243b;
-            min-width: 190px; padding: 22px 14px;
+            background: linear-gradient(180deg, #171126 0%, #100d1b 58%, #0c0b14 100%);
+            border-right: 1px solid #33234c; min-width: 218px; padding: 26px 16px;
         }
-        .logo { color: #f4efff; font-size: 20px; font-weight: 900; letter-spacing: 1px; }
+        .logo { color: #fffaff; font-size: 21px; font-weight: 950; letter-spacing: 1px; }
         .logo-mark {
-            background: linear-gradient(135deg, #9a6cff, #5c42b8);
-            color: white; border-radius: 13px; min-width: 42px; min-height: 42px;
-            font-size: 19px; font-weight: 900;
+            background: linear-gradient(145deg, #d3a5ff 0%, #9255f5 45%, #5130a7 100%);
+            color: white; border: 1px solid #d5b6ff; border-radius: 15px;
+            min-width: 48px; min-height: 48px; font-size: 21px; font-weight: 950;
         }
-        .logo-sub { color: #817995; font-size: 10px; font-weight: 700; letter-spacing: 2px; }
-        .nav-caption { color: #716a83; font-size: 10px; font-weight: 800; margin: 22px 8px 5px; }
+        .logo-sub { color: #a99abc; font-size: 9px; font-weight: 850; letter-spacing: 2.1px; }
+        .nav-caption { color: #756987; font-size: 9px; font-weight: 900; letter-spacing: 1.8px; margin: 28px 10px 9px; }
         .nav-button {
-            min-height: 44px; border-radius: 11px; margin: 2px 0;
-            background: transparent; color: #aaa2bd; border: 1px solid transparent;
-            font-weight: 650;
+            min-height: 48px; border-radius: 13px; margin: 3px 0; padding: 0 14px;
+            background: transparent; color: #a99ebd; border: 1px solid transparent;
+            font-size: 13px; font-weight: 750; text-align: left;
         }
-        .nav-button:hover { background: #211c31; color: #fff; }
-        .nav-button:checked { background: #302447; color: #eadfff; border: 1px solid #654a91; }
-        .sidebar-foot { color: #716a83; font-size: 10px; }
-        .main { background: #0e0c17; padding: 26px 30px 18px; }
-        .topbar { min-height: 58px; margin-bottom: 8px; }
-        .overline { color: #9b7be0; font-size: 10px; font-weight: 850; letter-spacing: 1.8px; }
-        .top-title { color: #f5f1ff; font-size: 19px; font-weight: 800; }
+        .nav-button:hover { background: #251b38; color: #fff; border-color: #3c2b57; }
+        .nav-button:checked {
+            background: linear-gradient(100deg, #382354, #251a3b);
+            color: #f3e8ff; border: 1px solid #7651aa;
+        }
+        .sidebar-foot { color: #746781; font-size: 9px; font-weight: 750; letter-spacing: 1px; }
+        .main {
+            background: radial-gradient(ellipse at 78% 0%, #21153b 0%, transparent 36%),
+                        radial-gradient(ellipse at 5% 80%, #17102a 0%, transparent 40%), #0c0a13;
+            padding: 28px 34px 24px;
+        }
+        .topbar { min-height: 66px; margin-bottom: 10px; }
+        .overline { color: #bd91ff; font-size: 9px; font-weight: 950; letter-spacing: 2.2px; }
+        .top-title { color: #fbf8ff; font-size: 20px; font-weight: 900; }
         .profile-button, .quiet-button {
-            min-height: 40px; border-radius: 11px; background: #1b1728;
-            border: 1px solid #39304f; color: #e7def8; padding: 0 14px;
+            min-height: 42px; border-radius: 12px; background: #1b1528;
+            border: 1px solid #45315f; color: #eee5ff; padding: 0 15px; font-weight: 700;
         }
-        .profile-button:hover, .quiet-button:hover { background: #29213c; }
-        .page-title { color: #f7f3ff; font-size: 29px; font-weight: 900; }
-        .page-subtitle { color: #938ba7; font-size: 13px; margin-top: -13px; }
+        .profile-button:hover, .quiet-button:hover { background: #302044; border-color: #8a5ac5; }
+        .page { padding-bottom: 8px; }
+        .page-title { color: #fffaff; font-size: 32px; font-weight: 950; letter-spacing: -0.8px; }
+        .page-subtitle { color: #a69ab7; font-size: 13px; margin-top: -15px; }
         .hero {
-            background: linear-gradient(118deg, #30204c 0%, #211b39 55%, #171b31 100%);
-            border: 1px solid #59427d; border-radius: 20px; padding: 25px;
-            min-height: 145px;
+            background: radial-gradient(ellipse at 83% 45%, #7142a7 0%, transparent 25%),
+                        linear-gradient(115deg, #35204f 0%, #241936 48%, #17182c 100%);
+            border: 1px solid #76539b; border-radius: 24px; padding: 30px 30px;
+            min-height: 176px; box-shadow: 0 18px 48px rgba(0,0,0,.28);
         }
-        .hero-tag { color: #c8aaff; font-size: 10px; font-weight: 900; letter-spacing: 1.7px; }
-        .hero-title { color: white; font-size: 24px; font-weight: 900; }
-        .hero-copy { color: #d0c5e4; font-size: 13px; }
-        .section-heading { color: #eee9fa; font-size: 15px; font-weight: 800; margin-top: 3px; }
+        .hero-tag {
+            color: #e0c2ff; background: rgba(190,139,255,.12); border: 1px solid rgba(207,168,255,.22);
+            border-radius: 7px; padding: 5px 9px; font-size: 9px; font-weight: 950; letter-spacing: 1.8px;
+        }
+        .hero-title { color: #fff; font-size: 27px; font-weight: 950; letter-spacing: -.5px; }
+        .hero-copy { color: #d5c6e8; font-size: 13px; line-height: 1.5; }
+        .section-heading { color: #f5efff; font-size: 16px; font-weight: 900; margin-top: 7px; }
         .content-card {
-            background: #171421; border: 1px solid #302941; border-radius: 15px;
-            padding: 17px; min-height: 125px;
+            background: linear-gradient(145deg, #1d1729, #14111d);
+            border: 1px solid #3b2d50; border-radius: 18px;
+            padding: 20px; min-height: 142px; box-shadow: 0 10px 26px rgba(0,0,0,.18);
         }
-        .content-card:hover { border-color: #7755ae; background: #1c172a; }
+        .content-card:hover { border-color: #9a68d2; background: linear-gradient(145deg, #281d39, #191323); }
         .tag {
-            color: #c7a8ff; background: #302344; border-radius: 7px;
-            padding: 4px 8px; font-size: 9px; font-weight: 900;
+            color: #dfc4ff; background: #392650; border: 1px solid #62417e;
+            border-radius: 7px; padding: 5px 9px; font-size: 9px; font-weight: 950; letter-spacing: 1px;
         }
-        .card-heading { color: #f2edff; font-size: 15px; font-weight: 800; }
-        .muted { color: #958da7; font-size: 12px; }
+        .card-heading { color: #fffaff; font-size: 16px; font-weight: 900; }
+        .muted { color: #a99fb8; font-size: 12px; }
         .footer {
-            background: #14111f; border-top: 1px solid #2c263d;
-            padding: 12px 18px; min-height: 76px;
+            background: linear-gradient(90deg, #171222, #100e19);
+            border-top: 1px solid #39284f; padding: 14px 18px; min-height: 82px;
         }
         .status-pill {
-            background: #1c1928; border: 1px solid #383149; border-radius: 10px;
-            padding: 9px 12px;
+            background: #191523; border: 1px solid #3d304f; border-radius: 12px; padding: 10px 14px;
         }
-        .status-dot { color: #a88af1; font-size: 11px; }
+        .status-dot { color: #bb8cff; font-size: 11px; }
         .play-button {
-            background: #8656e8; color: white; border: 1px solid #a17af5;
-            border-radius: 12px; min-width: 158px; min-height: 46px;
-            font-size: 14px; font-weight: 900;
+            background: linear-gradient(110deg, #a35cf5, #7544d8);
+            color: white; border: 1px solid #c49aff; border-radius: 14px;
+            min-width: 176px; min-height: 50px; font-size: 14px; font-weight: 950;
+            box-shadow: 0 5px 22px rgba(142,82,226,.28);
         }
-        .play-button:hover { background: #9a70f4; }
-        .play-button:active { background: #7145ce; }
+        .play-button:hover { background: linear-gradient(110deg, #b777ff, #8958ed); }
+        .play-button:active { background: #6940c2; }
         .account-button {
-            background: #211b31; color: #e9dfff; border: 1px solid #4b3a68;
-            border-radius: 11px; min-height: 44px; padding: 0 15px;
+            background: #241a35; color: #f0e5ff; border: 1px solid #654585;
+            border-radius: 12px; min-height: 46px; padding: 0 16px; font-weight: 750;
         }
-        .account-button:hover { background: #302544; }
+        .account-button:hover { background: #34234b; }
         .search-entry {
-            min-width: 210px; min-height: 40px; border-radius: 11px;
-            background: #171421; border: 1px solid #302941; color: #eee9fa;
+            min-width: 220px; min-height: 42px; border-radius: 12px;
+            background: #171321; border: 1px solid #3b2d50; color: #f4edff;
         }
         scrolledwindow { background: transparent; }
     "#);
