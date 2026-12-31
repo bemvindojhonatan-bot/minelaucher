@@ -38,6 +38,11 @@ fn redact_sensitive(input: &str) -> String {
             if value_start >= bytes.len() {
                 break;
             }
+            if key == "authorization"
+                && output[value_start..].to_ascii_lowercase().starts_with("bearer ")
+            {
+                value_start += "bearer ".len();
+            }
             let tail = &output[value_start..];
             let end_offset = tail.find(|ch: char| {
                 ch.is_whitespace() || matches!(ch, '&' | '"' | '\\'' | ',' | '}')
