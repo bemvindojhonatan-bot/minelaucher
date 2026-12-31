@@ -283,9 +283,12 @@ fn read_disk_available_mib(path: &Path) -> Option<u64> {
     if !output.status.success() {
         return None;
     }
-    let line = String::from_utf8_lossy(&output.stdout).lines().last()?.to_string();
-    let available_kib = line.split_whitespace().nth(3)?.parse::<u64>().ok()?;
+    let available_kib = parse_df_available_kib(&String::from_utf8_lossy(&output.stdout))?;
     Some(available_kib / 1024)
+}
+
+fn parse_df_available_kib(contents: &str) -> Option<u64> {
+    contents.lines().last()?.split_whitespace().nth(3)?.parse().ok()
 }
 
 fn parse_meminfo_kib(contents: &str, key: &str) -> Option<u64> {
@@ -334,6 +337,13 @@ mod tests {
         assert_eq!(parse_meminfo_kib(data, "MemTotal"), Some(8_000_000));
         assert_eq!(parse_meminfo_kib(data, "MemAvailable"), Some(4_000_000));
         assert_eq!(parse_meminfo_kib(data, "SwapTotal"), None);
+    }
+
+    #[test]
+    fn parses_available_disk_blocks_from_df_output() {
+        let output = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 1000000 250000 750000 25% /\n";
+        assert_eq!(parse_df_available_kib(output), Some(750_000));
+        assert_eq!(parse_df_available_kib(""), None);
     }
 
     #[test]
