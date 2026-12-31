@@ -56,6 +56,26 @@ pub fn install() {
         .page-scroll scrollbar slider:hover { background: #a878e8; }
         .nav-button:focus-visible, button:focus-visible, entry:focus-visible { outline: 2px solid #bd91ff; outline-offset: 2px; }
         .hero, .content-card, .status-pill { transition: background 160ms ease, border-color 160ms ease; }
+
+        /* Navigation and layout polish */
+        .sidebar { min-width: 188px; padding: 20px 12px 14px; }
+        .nav-caption { margin: 22px 10px 7px; }
+        .nav-button { min-height: 42px; border-radius: 12px; padding: 0 13px; }
+        .nav-button:checked { box-shadow: inset 3px 0 0 #c69aff; }
+        .main { padding: 22px 26px 16px; }
+        .topbar { min-height: 54px; }
+        .top-title { font-size: 19px; }
+        .search-entry { min-width: 210px; padding: 0 12px; }
+        .page { padding: 2px 2px 18px; }
+        .page-title { font-size: 27px; }
+        .hero { padding: 24px 26px; min-height: 142px; }
+        .hero-title { font-size: 24px; }
+        .content-card { padding: 16px; min-height: 116px; }
+        .footer { padding: 9px 14px; }
+        .status-pill { min-width: 100px; }
+        button:disabled { opacity: .48; }
+        button, entry { transition: background 140ms ease, border-color 140ms ease, color 140ms ease; }
+        .nav-button:focus-visible, button:focus-visible, entry:focus-visible { outline: 2px solid #d2b0ff; outline-offset: 3px; }
     "#);
     if let Some(display) = gtk::gdk::Display::default() {
         gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
