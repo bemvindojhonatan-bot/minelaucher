@@ -5,6 +5,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 ## Estado do projeto
 
 ### Implementado
+- Preparação idempotente da estrutura de armazenamento própria (perfis, prefixos, runtime, downloads, logs e addons), sem tocar em instalações externas.
 - Interface GTK4 com tema escuro violeta e navegação entre Launcher, Addons, MCPDL e CurseForge.
 - Seleção dos perfis de avaliação e completo, com diretórios separados.
 - Diagnóstico local de arquitetura da CPU, distribuição Linux, Vulkan/ICD, UMU/Proton, executável do jogo e integração legada.
@@ -16,7 +17,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Ação **Jogar** inicia o BedrockOnLinux quando ele está instalado.
 - Pastas de configuração, dados e cache seguem os diretórios XDG.
 - Registro de inicialização e erros em arquivo de log.
-- Motor de downloads assíncrono com transferências concorrentes, retomada HTTP e validação SHA-256 opcional.
+- Motor de downloads assíncrono com transferências concorrentes, retomada HTTP e validação SHA-256 opcional (ainda sem catálogo de pacotes oficiais conectado).
 - Gerenciador de movimentação de arquivos em lote, sem sobrescrita silenciosa.
 - Detecção de distribuição Linux e gerenciadores de pacotes.
 - Workflow de CI para compilar e executar os testes.
