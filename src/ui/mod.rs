@@ -539,6 +539,32 @@ fn build_launcher_page(
     page.append(&locate_row);
     page.append(&game_path_status);
 
+    let prepare_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let prepare_storage = gtk::Button::with_label("Preparar estrutura independente");
+    prepare_storage.add_css_class("quiet-button");
+    let storage_status = label(
+        "Pastas próprias do MineLaucher ainda não foram preparadas.",
+        "muted",
+    );
+    storage_status.set_wrap(true);
+    storage_status.set_xalign(0.0);
+    let paths_for_storage = paths.clone();
+    let storage_status_for_click = storage_status.clone();
+    prepare_storage.connect_clicked(move |_| {
+        let layout = crate::core::storage::StorageLayout::from_paths(&paths_for_storage);
+        match layout.prepare() {
+            Ok(()) => storage_status_for_click.set_text(
+                "Estrutura preparada: perfis Avaliação/Completo, prefixos isolados, runtime, downloads, logs e addons. Nenhum arquivo do Minecraft foi alterado.",
+            ),
+            Err(error) => storage_status_for_click.set_text(&format!(
+                "Falha ao preparar a estrutura: {error}"
+            )),
+        }
+    });
+    prepare_row.append(&prepare_storage);
+    page.append(&prepare_row);
+    page.append(&storage_status);
+
     let note = label(
         "Observação: a edição de avaliação oficial também pode exigir autenticação e autorização da Microsoft. O MineLaucher não remove limites de avaliação, não simula licença e não distribui arquivos do jogo.",
         "muted",
