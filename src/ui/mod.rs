@@ -504,7 +504,7 @@ fn build_launcher_page(
     android_card.add_css_class("content-card");
     android_card.append(&label("COMPATIBILIDADE ANDROID", "section-heading"));
     let android_copy = label(
-        "Verifique Binder, KVM, sessão gráfica, Vulkan, memória e ferramentas disponíveis. Este teste não instala nem inicia nada.",
+        "Verifique Binder, KVM, sessão gráfica, Vulkan, memória, espaço em disco e ferramentas. Este teste não instala nem inicia nada.",
         "muted",
     );
     android_copy.set_wrap(true);
