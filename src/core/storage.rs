@@ -53,20 +53,25 @@ impl StorageLayout {
 
     /// Creates MineLaucher-owned folders. Existing user files are left untouched.
     pub fn prepare(&self) -> Result<(), StorageError> {
+        // Validate each parent before creating children so an existing symlink
+        // cannot redirect nested directory creation outside the launcher root.
         let directories = [
-            &self.root,
-            &self.trial_game,
-            &self.full_game,
-            &self.trial_prefix,
-            &self.full_prefix,
-            &self.umu_runtime,
-            &self.proton_runtime,
-            &self.downloads,
-            &self.logs,
-            &self.addons,
+            self.root.as_path(),
+            self.root.join("games"),
+            self.root.join("prefixes"),
+            self.root.join("runtime"),
+            self.trial_game.clone(),
+            self.full_game.clone(),
+            self.trial_prefix.clone(),
+            self.full_prefix.clone(),
+            self.umu_runtime.clone(),
+            self.proton_runtime.clone(),
+            self.downloads.clone(),
+            self.logs.clone(),
+            self.addons.clone(),
         ];
 
-        for directory in directories {
+        for directory in &directories {
             create_owned_directory(directory)?;
         }
         Ok(())
