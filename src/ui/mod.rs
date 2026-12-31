@@ -488,10 +488,10 @@ fn build_launcher_page(
 
     let hero = gtk::Box::new(gtk::Orientation::Vertical, 9);
     hero.add_css_class("hero");
-    hero.append(&label("MOTOR INDEPENDENTE • BEDROCK", "hero-tag"));
-    hero.append(&label("Um só launcher. Dois perfis de jogo.", "hero-title"));
+    hero.append(&label("RUNTIME ANDROID • EM DESENVOLVIMENTO", "hero-tag"));
+    hero.append(&label("Minecraft Bedrock no Linux.", "hero-title"));
     let copy = label(
-        "Os perfis de avaliação e completo usam pastas separadas. O diagnóstico é local e não instala o jogo nem altera o BedrockOnLinux.",
+        "O runtime Android será iniciado sob demanda e ficará separado da interface. O diagnóstico atual é somente leitura e não instala nem inicia o jogo.",
         "hero-copy",
     );
     copy.set_wrap(true);
