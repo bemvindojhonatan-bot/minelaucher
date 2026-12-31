@@ -56,7 +56,7 @@ impl StorageLayout {
         // Validate each parent before creating children so an existing symlink
         // cannot redirect nested directory creation outside the launcher root.
         let directories = [
-            self.root.as_path(),
+            self.root.clone(),
             self.root.join("games"),
             self.root.join("prefixes"),
             self.root.join("runtime"),
