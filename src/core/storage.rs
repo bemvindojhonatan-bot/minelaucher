@@ -161,6 +161,28 @@ mod tests {
         std::fs::remove_dir_all(paths.data_dir.parent().unwrap()).unwrap();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn refuses_symlinked_managed_parent_directories() {
+        use std::os::unix::fs::symlink;
+
+        let paths = temporary_paths();
+        let layout = StorageLayout::from_paths(&paths);
+        std::fs::create_dir_all(&layout.root).unwrap();
+
+        let outside = paths.data_dir.parent().unwrap().join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        symlink(&outside, layout.root.join("games")).unwrap();
+
+        assert!(matches!(
+            layout.prepare(),
+            Err(StorageError::NotDirectory(path)) if path == layout.root.join("games")
+        ));
+        assert!(!outside.join("trial").exists());
+
+        std::fs::remove_dir_all(paths.data_dir.parent().unwrap()).unwrap();
+    }
+
     #[test]
     fn preparation_is_idempotent_and_preserves_existing_files() {
         let paths = temporary_paths();
