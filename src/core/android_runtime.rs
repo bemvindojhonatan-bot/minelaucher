@@ -54,10 +54,10 @@ impl AndroidHostReport {
         let mut output = String::from("DIAGNÓSTICO DO HOST ANDROID\n\n");
         output.push_str(&format!("Arquitetura: {}\n", self.architecture));
         output.push_str(&format!("Sessão gráfica: {}\n", self.session_type));
-        output.push_str(&format!("Disco verificado: {}\\n", self.disk_path.display()));
+        output.push_str(&format!("Disco verificado: {}\n", self.disk_path.display()));
         match self.disk_available_mib {
-            Some(available) => output.push_str(&format!("Espaço livre: {} MiB\\n", available)),
-            None => output.push_str("Espaço livre: informação indisponível\\n"),
+            Some(available) => output.push_str(&format!("Espaço livre: {} MiB\n", available)),
+            None => output.push_str("Espaço livre: informação indisponível\n"),
         }
         match (self.memory_total_mib, self.memory_available_mib) {
             (Some(total), Some(available)) => {
