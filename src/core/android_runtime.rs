@@ -5,6 +5,7 @@
 
 use std::path::{Path, PathBuf};
 use std::os::unix::fs::FileTypeExt;
+use std::process::Command;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckStatus {
@@ -38,6 +39,8 @@ pub struct AndroidHostReport {
     pub session_type: String,
     pub memory_total_mib: Option<u64>,
     pub memory_available_mib: Option<u64>,
+    pub disk_path: PathBuf,
+    pub disk_available_mib: Option<u64>,
     pub checks: Vec<HostCheck>,
     pub waydroid_binary: Option<PathBuf>,
     pub android_emulator_binary: Option<PathBuf>,
@@ -51,6 +54,11 @@ impl AndroidHostReport {
         let mut output = String::from("DIAGNÓSTICO DO HOST ANDROID\n\n");
         output.push_str(&format!("Arquitetura: {}\n", self.architecture));
         output.push_str(&format!("Sessão gráfica: {}\n", self.session_type));
+        output.push_str(&format!("Disco verificado: {}\\n", self.disk_path.display()));
+        match self.disk_available_mib {
+            Some(available) => output.push_str(&format!("Espaço livre: {} MiB\\n", available)),
+            None => output.push_str("Espaço livre: informação indisponível\\n"),
+        }
         match (self.memory_total_mib, self.memory_available_mib) {
             (Some(total), Some(available)) => {
                 output.push_str(&format!(
@@ -100,6 +108,8 @@ pub fn inspect_host() -> AndroidHostReport {
     let architecture = std::env::consts::ARCH.to_string();
     let session_type = detect_session_type();
     let (memory_total_mib, memory_available_mib) = read_memory_mib();
+    let disk_path = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let disk_available_mib = read_disk_available_mib(&disk_path);
 
     let kvm_available = Path::new("/dev/kvm").exists();
     let binder_device_available = binder_device_available();
@@ -185,6 +195,14 @@ pub fn inspect_host() -> AndroidHostReport {
         },
     });
     checks.push(HostCheck {
+        name: "Espaço em disco",
+        status: if disk_available_mib.is_some() { CheckStatus::Ready } else { CheckStatus::Warning },
+        detail: match disk_available_mib {
+            Some(available) => format!("{} MiB livres em {}. O tamanho necessário depende da imagem Android escolhida.", available, disk_path.display()),
+            None => format!("Não foi possível consultar o espaço livre em {}.", disk_path.display()),
+        },
+    });
+    checks.push(HostCheck {
         name: "Memória",
         status: match (memory_total_mib, memory_available_mib) {
             (Some(total), Some(available)) if total > 0 && available > 0 => CheckStatus::Ready,
@@ -198,6 +216,8 @@ pub fn inspect_host() -> AndroidHostReport {
         session_type,
         memory_total_mib,
         memory_available_mib,
+        disk_path,
+        disk_available_mib,
         checks,
         waydroid_binary,
         android_emulator_binary,
@@ -256,6 +276,16 @@ fn read_memory_mib() -> (Option<u64>, Option<u64>) {
     let total = parse_meminfo_kib(&contents, "MemTotal").map(|kib| kib / 1024);
     let available = parse_meminfo_kib(&contents, "MemAvailable").map(|kib| kib / 1024);
     (total, available)
+}
+
+fn read_disk_available_mib(path: &Path) -> Option<u64> {
+    let output = Command::new("df").arg("-Pk").arg(path).output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let line = String::from_utf8_lossy(&output.stdout).lines().last()?.to_string();
+    let available_kib = line.split_whitespace().nth(3)?.parse::<u64>().ok()?;
+    Some(available_kib / 1024)
 }
 
 fn parse_meminfo_kib(contents: &str, key: &str) -> Option<u64> {
@@ -335,6 +365,8 @@ mod tests {
             session_type: "x11".to_string(),
             memory_total_mib: Some(7680),
             memory_available_mib: Some(4096),
+            disk_path: PathBuf::from("/tmp"),
+            disk_available_mib: Some(1024),
             checks: Vec::new(),
             waydroid_binary: None,
             android_emulator_binary: None,
