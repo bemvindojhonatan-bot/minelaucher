@@ -499,6 +499,68 @@ fn build_launcher_page(
     hero.append(&copy);
     page.append(&hero);
 
+    // Explicit local development session. This never authenticates a user or
+    // unlocks Minecraft; it only enables local storage checks for development.
+    let dev_card = gtk::Box::new(gtk::Orientation::Vertical, 9);
+    dev_card.add_css_class("content-card");
+    dev_card.append(&label("MODO DE DESENVOLVIMENTO", "section-heading"));
+    let dev_copy = label(
+        "Entre sem conta para testar recursos locais do MineLaucher. Isso não concede acesso ao Minecraft nem substitui autenticação ou licença.",
+        "muted",
+    );
+    dev_copy.set_wrap(true);
+    dev_copy.set_xalign(0.0);
+    dev_card.append(&dev_copy);
+
+    let dev_toggle = gtk::ToggleButton::with_label("Ativar modo de desenvolvimento");
+    dev_toggle.add_css_class("mode-button");
+    let dev_status = label(
+        "Modo desativado. Nenhuma conta é necessária para usar os testes locais.",
+        "muted",
+    );
+    dev_status.set_wrap(true);
+    dev_status.set_xalign(0.0);
+
+    let dev_test = gtk::Button::with_label("Executar teste de armazenamento local");
+    dev_test.add_css_class("quiet-button");
+    dev_test.set_sensitive(false);
+    let paths_for_dev_test = paths.clone();
+    let dev_status_for_test = dev_status.clone();
+    dev_test.connect_clicked(move |_| {
+        let layout = crate::core::storage::StorageLayout::from_paths(&paths_for_dev_test);
+        match layout.prepare() {
+            Ok(()) => dev_status_for_test.set_text(
+                "TESTE CONCLUÍDO: diretórios locais preparados/verificados. Nenhuma conta, licença ou arquivo do jogo foi alterado.",
+            ),
+            Err(error) => dev_status_for_test.set_text(&format!(
+                "TESTE FALHOU: não foi possível preparar o armazenamento local: {error}"
+            )),
+        }
+    });
+
+    let dev_test_for_toggle = dev_test.clone();
+    let dev_status_for_toggle = dev_status.clone();
+    dev_toggle.connect_toggled(move |button| {
+        let enabled = button.is_active();
+        dev_test_for_toggle.set_sensitive(enabled);
+        if enabled {
+            button.set_label("Desativar modo de desenvolvimento");
+            dev_status_for_toggle.set_text(
+                "MODO DE DESENVOLVIMENTO ATIVO: testes locais liberados. Login e licença continuam necessários para jogar.",
+            );
+        } else {
+            button.set_label("Ativar modo de desenvolvimento");
+            dev_status_for_toggle.set_text(
+                "Modo desativado. Nenhuma conta é necessária para usar os testes locais.",
+            );
+        }
+    });
+
+    dev_card.append(&dev_toggle);
+    dev_card.append(&dev_test);
+    dev_card.append(&dev_status);
+    page.append(&dev_card);
+
     page.append(&label("SELECIONE A EDIÇÃO", "section-heading"));
     let mode_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     mode_row.set_homogeneous(true);
