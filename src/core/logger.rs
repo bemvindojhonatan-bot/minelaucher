@@ -22,12 +22,12 @@ impl LogLevel {
 fn redact_sensitive(input: &str) -> String {
     let mut output = input.to_string();
     for marker in [
-        "access_token=", "access_token:", "access_token\\\":",
-        "refresh_token=", "refresh_token:", "refresh_token\\\":",
-        "client_secret=", "client_secret:", "client_secret\\\":",
-        "device_code=", "device_code:", "device_code\\\":",
-        "authorization=", "authorization:", "authorization\\\":",
-        "id_token=", "id_token:", "id_token\\\":",
+        "access_token=", "access_token:", "access_token\\\":\\\"",
+        "refresh_token=", "refresh_token:", "refresh_token\\\":\\\"",
+        "client_secret=", "client_secret:", "client_secret\\\":\\\"",
+        "device_code=", "device_code:", "device_code\\\":\\\"",
+        "authorization=", "authorization:", "authorization\\\":\\\"",
+        "id_token=", "id_token:", "id_token\\\":\\\"",
         "bearer ",
     ] {
         loop {
