@@ -1,19 +1,24 @@
 # MineLaucher — roteiro de desenvolvimento
 
-Este documento registra a ordem de implementação para manter o escopo do launcher claro. Ele não declara funcionalidades futuras como concluídas.
+Este roteiro separa funcionalidades prontas, em desenvolvimento e planejadas. Nenhuma etapa futura deve ser apresentada como concluída.
 
-## Fase 1 — Launcher Linux
+## Fase 1 — Launcher Linux e runtime Android
 
 Prioridade atual.
 
-- [ ] Concluir o fluxo de autenticação Microsoft pelos mecanismos oficiais aplicáveis.
-- [ ] Validar acesso/licença antes de habilitar a execução do jogo.
-- [ ] Implementar aquisição e instalação somente por fontes autorizadas.
-- [x] Criar uma entrada tipada para artefatos verificados: exige HTTPS, destino absoluto e SHA-256 antes de gerar uma tarefa de download.
-- [ ] Integrar o progresso do motor de downloads à interface GTK.
-- [ ] Gerenciar versões fixadas de UMU/Proton, verificando integridade dos arquivos.
-- [ ] Executar o jogo, acompanhar o processo e encerrar recursos corretamente.
-- [ ] Testar em distribuições Linux suportadas e documentar limitações.
+- [x] Interface nativa em Rust, GTK4 e Libadwaita.
+- [x] Estrutura de dados própria com diretórios XDG.
+- [x] Importação local de arquivos .mcpack e .mcaddon sem sobrescrita silenciosa.
+- [x] Motor de downloads assíncrono com retomada e SHA-256 opcional.
+- [x] Limite padrão de duas transferências simultâneas e fila de progresso limitada.
+- [ ] Corrigir e testar todos os avisos e problemas de interface.
+- [ ] Criar diagnóstico Android somente leitura: CPU, virtualização, Binder/BinderFS, sessão gráfica, GPU, RAM e disco.
+- [ ] Definir a matriz de compatibilidade e escolher o primeiro backend após testes reais.
+- [ ] Criar a interface modular do Android Runtime Manager e testes com backend simulado.
+- [ ] Implementar preparação/instalação do backend por fontes oficiais, com consentimento e sem alterações silenciosas no sistema.
+- [ ] Implementar inicialização sob demanda, abertura do Minecraft, monitoramento do processo e encerramento limpo.
+- [ ] Documentar autenticação e instalação do Minecraft pelo Google Play oficial; não armazenar senha Google.
+- [ ] Testar em mais de uma distribuição Linux e em sessões Wayland/X11 compatíveis.
 
 ## Fase 2 — Recursos opcionais de servidor
 
@@ -40,13 +45,14 @@ Projeto separado, integrado ao launcher por links e metadados.
 
 ## Princípios de implementação
 
-1. **Sob demanda:** downloads e serviços opcionais só são instalados quando o usuário solicita.
-2. **Sem processos ocultos:** servidor e runtime devem encerrar quando não forem mais necessários.
-3. **Dados preservados:** desinstalar ferramentas não deve apagar mundos ou arquivos pessoais sem confirmação explícita.
-4. **Fontes autorizadas:** não contornar autenticação, licenças, DRM ou controles de distribuição.
-5. **Estado honesto:** a interface e a documentação devem distinguir recursos implementados, em teste e planejados.
-6. **Testes antes de declarar pronto:** executar formatação, compilação e testes automatizados; testar manualmente os fluxos que dependem do ambiente real.
+1. **Sob demanda:** Android, downloads e serviços opcionais só iniciam quando solicitados.
+2. **Processos separados:** a interface não deve carregar ou bloquear com o runtime Android.
+3. **Sem processos ocultos:** encerrar apenas os processos criados pela sessão do MineLaucher.
+4. **Dados preservados:** desinstalar ferramentas não deve apagar mundos ou arquivos pessoais sem confirmação explícita.
+5. **Fontes autorizadas:** não contornar autenticação, licenças, DRM ou controles de distribuição.
+6. **Estado honesto:** distinguir recursos implementados, em teste e planejados.
+7. **Testes antes de declarar pronto:** executar compilação e testes automatizados; validar manualmente os fluxos que dependem de kernel, GPU e runtime real.
 
 ## Fora do escopo imediato
 
-O MineHub e o gerenciamento de servidores não devem atrasar a conclusão do launcher principal. A prioridade permanece autenticação legítima, instalação, execução e estabilidade do Minecraft no Linux.
+O MineHub e o gerenciamento de servidores não devem atrasar a conclusão do launcher principal. A prioridade é compatibilidade Android, inicialização e encerramento confiáveis, instalação oficial do jogo e estabilidade no Linux.
