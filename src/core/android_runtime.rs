@@ -291,6 +291,7 @@ fn display_path(path: Option<&Path>) -> String {
 mod tests {
     use super::*;
     use std::ffi::OsStr;
+    use std::os::unix::fs::PermissionsExt;
 
     #[test]
     fn parses_memory_values_in_kibibytes() {
