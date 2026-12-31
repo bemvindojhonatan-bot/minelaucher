@@ -11,7 +11,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Página Addons com acesso direto à biblioteca local e importação segura de arquivos `.mcpack` e `.mcaddon`, sem sobrescrever pacotes existentes.
 - Página Configurações com atalhos funcionais para dados e logs, preparação da estrutura e informações do aplicativo.
 - Seleção dos perfis de avaliação e completo, com diretórios separados.
-- Diagnóstico local de arquitetura da CPU, distribuição Linux, Vulkan/ICD, UMU/Proton e executável Windows (protótipo legado), além da integração BedrockOnLinux.
+- Diagnóstico local somente leitura do host Android: arquitetura, KVM, Binder/BinderFS, Wayland/X11, manifestos Vulkan, RAM, espaço em disco e descoberta de ferramentas; diagnóstico UMU/Proton mantido apenas como protótipo legado.
 - Preparação e visualização de um plano de execução UMU, sem iniciar o jogo antes da validação de acesso.
 - Prefixos Wine separados por edição (`prefixes/trial` e `prefixes/full`).
 - Descoberta somente leitura de executáveis locais; a presença do arquivo não comprova licença.
