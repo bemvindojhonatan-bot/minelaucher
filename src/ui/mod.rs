@@ -44,7 +44,7 @@ pub fn build_ui(app: &adw::Application) {
     brand_row.append(&mark);
     brand_row.append(&brand_text);
     sidebar.append(&brand_row);
-    sidebar.append(&label("JOGAR", "nav-caption"));
+    sidebar.append(&label("NAVEGAÇÃO", "nav-caption"));
 
     let stack = gtk::Stack::new();
     stack.set_transition_type(gtk::StackTransitionType::Crossfade);
@@ -90,17 +90,32 @@ pub fn build_ui(app: &adw::Application) {
     stack.add_named(&settings, Some("settings"));
 
     let mut first: Option<gtk::ToggleButton> = None;
-    for (name, title) in [
+    let mut nav_buttons: Vec<(String, gtk::ToggleButton)> = Vec::new();
+    for (index, (name, title)) in [
         ("launcher", "▶   Launcher"),
         ("addons", "▦   Addons"),
         ("mcpdl", "◈   MCPDL"),
         ("curseforge", "✦   CurseForge"),
         ("settings", "⚙   Configurações"),
-    ] {
+    ].into_iter().enumerate() {
+        match index {
+            1 => sidebar.append(&label("BIBLIOTECA", "nav-caption")),
+            2 => sidebar.append(&label("COMUNIDADE", "nav-caption")),
+            4 => sidebar.append(&label("SISTEMA", "nav-caption")),
+            _ => {}
+        }
+
         let button = gtk::ToggleButton::with_label(title);
         button.add_css_class("nav-button");
         button.set_hexpand(true);
         button.set_halign(gtk::Align::Fill);
+        button.set_tooltip_text(Some(match name {
+            "launcher" => "Jogar e diagnosticar o runtime",
+            "addons" => "Organizar addons locais",
+            "mcpdl" => "Catálogo MCPDL (em desenvolvimento)",
+            "curseforge" => "Projetos CurseForge (em desenvolvimento)",
+            _ => "Configurações e informações",
+        }));
         if let Some(group) = &first {
             button.set_group(Some(group));
         } else {
@@ -115,6 +130,7 @@ pub fn build_ui(app: &adw::Application) {
             }
         });
         sidebar.append(&button);
+        nav_buttons.push((name.to_string(), button));
     }
     let spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
     spacer.set_vexpand(true);
@@ -136,12 +152,12 @@ pub fn build_ui(app: &adw::Application) {
     search.set_placeholder_text(Some("Ir para seção…"));
     search.add_css_class("search-entry");
     search.set_tooltip_text(Some("Digite Launcher, Teste, Completo, Addons ou Configurações"));
-    let profile = gtk::Button::with_label("◉  Perfil");
+    let profile = gtk::Button::with_label("ⓘ  Sobre");
     profile.add_css_class("profile-button");
     let parent = window.clone();
     profile.connect_clicked(move |_| {
-        show_message(&parent, "Perfil MineLaucher",
-            "O perfil local e o avatar serão implementados nesta etapa futura. A autenticação Microsoft não é simulada nem armazenada aqui.");
+        show_message(&parent, "Sobre o MineLaucher",
+            "MineLaucher é um launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita.\n\nEstado: desenvolvimento. O motor independente, autenticação oficial e instalação ainda estão em construção.\n\nNenhuma senha Microsoft é solicitada por esta interface.");
     });
     topbar.append(&heading_box);
     topbar.append(&search);
@@ -157,12 +173,12 @@ pub fn build_ui(app: &adw::Application) {
 
     let footer = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     footer.add_css_class("footer");
-    let account = gtk::Button::with_label("＋  Conectar conta");
+    let account = gtk::Button::with_label("◉  Conta: em breve");
     account.add_css_class("account-button");
     let parent = window.clone();
     account.connect_clicked(move |_| {
-        show_message(&parent, "Conta MineLaucher",
-            "O cadastro MineLaucher e o login Microsoft ainda não estão implementados. Nenhuma senha será solicitada ou armazenada por esta tela.");
+        show_message(&parent, "Conta ainda não conectada",
+            "A autenticação Microsoft oficial ainda não está disponível. Quando for implementada, usará um fluxo oficial de autorização; esta tela nunca solicitará sua senha Microsoft diretamente.");
     });
 
     let status_pill = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -177,28 +193,32 @@ pub fn build_ui(app: &adw::Application) {
 
     let stack_for_search = stack.clone();
     let status_for_search = status.clone();
+    let nav_for_search = nav_buttons.clone();
     search.connect_search_changed(move |entry| {
         let query = entry.text().trim().to_lowercase();
-        let target = if query.is_empty() {
-            Some(("launcher", "Central do launcher."))
-        } else if "launcher".contains(&query) || query.contains("jogar") || query.contains("teste") || query.contains("completo") || query.contains("avalia") {
+        let target = if query.is_empty()
+            || ["launcher", "jogar", "minecraft", "bedrock", "teste", "completo", "avaliação", "avaliacao", "runtime"].iter().any(|word| query.contains(word)) {
             Some(("launcher", "Central do launcher selecionada."))
-        } else if "addons".contains(&query) || query.contains("addon") {
-            Some(("addons", "Seção Addons selecionada."))
-        } else if "mcpdl".contains(&query) {
-            Some(("mcpdl", "Seção MCPDL selecionada."))
-        } else if "curseforge".contains(&query) || query.contains("curse") {
-            Some(("curseforge", "Seção CurseForge selecionada."))
-        } else if "configurações".contains(&query) || query.contains("config") {
+        } else if ["addon", "addons", "biblioteca", "arquivo", "arquivos"].iter().any(|word| query.contains(word)) {
+            Some(("addons", "Biblioteca de addons selecionada."))
+        } else if ["mcpdl", "comunidade", "conteúdo", "conteudo"].iter().any(|word| query.contains(word)) {
+            Some(("mcpdl", "Área MCPDL selecionada."))
+        } else if ["curseforge", "curse", "projeto", "projetos"].iter().any(|word| query.contains(word)) {
+            Some(("curseforge", "Área CurseForge selecionada."))
+        } else if ["config", "preferência", "preferencia", "sistema", "log", "logs", "pasta"].iter().any(|word| query.contains(word)) {
             Some(("settings", "Configurações selecionadas."))
         } else {
             None
         };
+
         if let Some((page, message)) = target {
             stack_for_search.set_visible_child_name(page);
+            for (name, button) in &nav_for_search {
+                button.set_active(name == page);
+            }
             status_for_search.set_text(message);
         } else {
-            status_for_search.set_text("Seção não encontrada. Tente Launcher, Addons, MCPDL, CurseForge ou Configurações.");
+            status_for_search.set_text("Não encontrei essa seção. Tente: Launcher, Addons, MCPDL, CurseForge ou Configurações.");
         }
     });
 
