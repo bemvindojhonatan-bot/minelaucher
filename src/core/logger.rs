@@ -45,7 +45,7 @@ fn redact_sensitive(input: &str) -> String {
             if end_offset == 0 {
                 break;
             }
-            output.replace_range(value_start..value_start + end_offset, "[REDACTED]");
+            output.replace_range(index..value_start + end_offset, "[REDACTED]");
         }
     }
 
@@ -56,7 +56,7 @@ fn redact_sensitive(input: &str) -> String {
         let tail = &output[value_start..];
         let end_offset = tail.find(char::is_whitespace).unwrap_or(tail.len());
         if end_offset == 0 { break; }
-        output.replace_range(value_start..value_start + end_offset, "[REDACTED]");
+        output.replace_range(index..value_start + end_offset, "[REDACTED]");
     }
 
     output
