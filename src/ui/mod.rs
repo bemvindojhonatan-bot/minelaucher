@@ -75,13 +75,7 @@ pub fn build_ui(app: &adw::Application) {
         [("PROJETOS", "Explorar projetos", "Catálogo ainda não conectado; nenhum download fictício."),
          ("COLEÇÃO", "Minha coleção", "Organize seus projetos e arquivos locais.")],
     );
-    let settings = make_page(
-        "Configurações", "Ajustes e informações do MineLaucher.",
-        "CONTROLE DO LAUNCHER", "Tudo sob seu controle.",
-        "Pastas, registros e diagnóstico do ambiente Linux.",
-        [("DADOS", "Pasta do launcher", "Abra os arquivos mantidos pelo MineLaucher."),
-         ("DIAGNÓSTICO", "Registros", "Consulte os logs para investigar problemas.")],
-    );
+    let settings = build_settings_page(paths.clone(), window.clone());
     stack.add_named(&launcher, Some("launcher"));
     stack.add_named(&addons, Some("addons"));
     stack.set_visible_child_name("launcher");
@@ -301,6 +295,102 @@ pub fn build_ui(app: &adw::Application) {
     window.present();
 }
 
+
+/// Settings page with working shortcuts to launcher-owned folders.
+fn build_settings_page(
+    paths: crate::core::paths::LauncherPaths,
+    parent: adw::ApplicationWindow,
+) -> gtk::Box {
+    use crate::core::logger::{write_log, LogLevel};
+
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    page.add_css_class("page");
+    page.set_hexpand(true);
+    page.set_vexpand(true);
+
+    page.append(&label("Configurações", "page-title"));
+    page.append(&label(
+        "Gerencie os dados locais e consulte informações do aplicativo.",
+        "page-subtitle",
+    ));
+
+    let hero = gtk::Box::new(gtk::Orientation::Vertical, 9);
+    hero.add_css_class("hero");
+    hero.append(&label("SISTEMA • CONTROLE LOCAL", "hero-tag"));
+    hero.append(&label("Seus arquivos, sob seu controle.", "hero-title"));
+    let description = label(
+        "O MineLaucher mantém seus dados em diretórios próprios. Estas ações não modificam instalações externas do Minecraft.",
+        "hero-copy",
+    );
+    description.set_wrap(true);
+    description.set_xalign(0.0);
+    hero.append(&description);
+    page.append(&hero);
+
+    let storage = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    storage.add_css_class("content-card");
+    storage.append(&label("ARMAZENAMENTO", "section-heading"));
+
+    let data_path = paths.data_dir.clone();
+    let open_data = gtk::Button::with_label("Abrir pasta de dados");
+    open_data.add_css_class("quiet-button");
+    let parent_data = parent.clone();
+    open_data.connect_clicked(move |_| {
+        if let Err(error) = open_folder(&data_path) {
+            show_message(&parent_data, "Não foi possível abrir a pasta", &error);
+        }
+    });
+
+    let logs_path = paths.data_dir.join("logs");
+    let open_logs = gtk::Button::with_label("Abrir pasta de logs");
+    open_logs.add_css_class("quiet-button");
+    let parent_logs = parent.clone();
+    open_logs.connect_clicked(move |_| {
+        if let Err(error) = open_folder(&logs_path) {
+            show_message(&parent_logs, "Não foi possível abrir os logs", &error);
+        }
+    });
+
+    let prepare = gtk::Button::with_label("Preparar / verificar pastas");
+    prepare.add_css_class("mode-button");
+    let status = label("A estrutura não foi verificada nesta sessão.", "muted");
+    status.set_wrap(true);
+    status.set_xalign(0.0);
+    let paths_for_prepare = paths.clone();
+    let status_for_prepare = status.clone();
+    let log_path = paths.data_dir.join("logs").join("minelaucher.log");
+    prepare.connect_clicked(move |_| {
+        let layout = crate::core::storage::StorageLayout::from_paths(&paths_for_prepare);
+        match layout.prepare() {
+            Ok(()) => {
+                status_for_prepare.set_text("Estrutura própria verificada. Arquivos existentes foram preservados.");
+                let _ = write_log(&log_path, LogLevel::Info, "Estrutura de armazenamento verificada nas Configurações");
+            }
+            Err(error) => status_for_prepare.set_text(&format!("Falha ao preparar estrutura: {error}")),
+        }
+    });
+
+    storage.append(&open_data);
+    storage.append(&open_logs);
+    storage.append(&prepare);
+    storage.append(&status);
+    page.append(&storage);
+
+    let about = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    about.add_css_class("content-card");
+    about.append(&label("SOBRE O APLICATIVO", "section-heading"));
+    about.append(&label("MineLaucher • Dev Build", "card-heading"));
+    let about_copy = label(
+        "Rust + GTK4 + Libadwaita. O launcher independente está em desenvolvimento; login Microsoft, catálogo de downloads e execução direta ainda não estão disponíveis.",
+        "muted",
+    );
+    about_copy.set_wrap(true);
+    about_copy.set_xalign(0.0);
+    about.append(&about_copy);
+    page.append(&about);
+
+    page
+}
 
 /// Independent launcher dashboard. It diagnoses local prerequisites but never
 /// treats a game executable as proof of Microsoft account access or ownership.
