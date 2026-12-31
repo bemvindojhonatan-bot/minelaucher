@@ -9,6 +9,7 @@ Prioridade atual.
 - [ ] Concluir o fluxo de autenticação Microsoft pelos mecanismos oficiais aplicáveis.
 - [ ] Validar acesso/licença antes de habilitar a execução do jogo.
 - [ ] Implementar aquisição e instalação somente por fontes autorizadas.
+- [x] Criar uma entrada tipada para artefatos verificados: exige HTTPS, destino absoluto e SHA-256 antes de gerar uma tarefa de download.
 - [ ] Integrar o progresso do motor de downloads à interface GTK.
 - [ ] Gerenciar versões fixadas de UMU/Proton, verificando integridade dos arquivos.
 - [ ] Executar o jogo, acompanhar o processo e encerrar recursos corretamente.
