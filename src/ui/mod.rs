@@ -6,7 +6,7 @@ mod theme;
 use adw::prelude::*;
 use components::{label, make_page, open_folder, show_message};
 use crate::core::runtime::{GameEdition, RuntimeManager};
-use std::{cell::Cell, path::PathBuf, rc::Rc};
+use std::{cell::Cell, path::{Path, PathBuf}, rc::Rc};
 
 pub fn build_ui(app: &adw::Application) {
     use crate::core::game_manager::{GameManager, GameState};
@@ -327,6 +327,24 @@ fn build_addons_page(
     path_label.set_selectable(true);
     path_label.set_wrap(true);
     library.append(&path_label);
+
+    let import = gtk::Button::with_label("＋  Importar .mcpack / .mcaddon");
+    import.add_css_class("mode-button");
+    let import_status = label("Somente pacotes Bedrock são aceitos; arquivos existentes nunca serão sobrescritos.", "muted");
+    import_status.set_wrap(true);
+    import_status.set_xalign(0.0);
+    let import_status_click = import_status.clone();
+    let addon_path_import = addon_path.clone();
+    let parent_import = parent.clone();
+    import.connect_clicked(move |_| {
+        choose_addon_file(
+            addon_path_import.clone(),
+            import_status_click.clone(),
+            parent_import.clone(),
+        );
+    });
+    library.append(&import);
+    library.append(&import_status);
 
     let open = gtk::Button::with_label("Abrir biblioteca de addons");
     open.add_css_class("play-button");
@@ -745,6 +763,85 @@ fn build_launcher_page(
     page
 }
 
+
+fn choose_addon_file(
+    destination_dir: PathBuf,
+    status: gtk::Label,
+    parent: adw::ApplicationWindow,
+) {
+    let dialog = gtk::FileChooserNative::new(
+        Some("Importar addon para o MineLaucher"),
+        Some(&parent),
+        gtk::FileChooserAction::Open,
+        Some("Importar"),
+        Some("Cancelar"),
+    );
+    let filter = gtk::FileFilter::new();
+    filter.set_name(Some("Addons Bedrock (*.mcpack, *.mcaddon)"));
+    filter.add_pattern("*.mcpack");
+    filter.add_pattern("*.MCPACK");
+    filter.add_pattern("*.mcaddon");
+    filter.add_pattern("*.MCADDON");
+    dialog.add_filter(&filter);
+
+    dialog.connect_response(move |chooser, response| {
+        if response != gtk::ResponseType::Accept {
+            return;
+        }
+        let Some(source) = chooser.file().and_then(|file| file.path()) else {
+            status.set_text("Não foi possível obter o caminho do arquivo.");
+            return;
+        };
+
+        match import_addon_file(&source, &destination_dir) {
+            Ok(saved) => status.set_text(&format!("Addon importado com segurança: {}", saved.display())),
+            Err(error) => status.set_text(&format!("Importação não concluída: {error}")),
+        }
+    });
+    dialog.show();
+}
+
+/// Copies only Bedrock add-on packages and refuses to overwrite an existing file.
+fn import_addon_file(source: &Path, destination_dir: &Path) -> Result<PathBuf, String> {
+    use std::fs::{self, File, OpenOptions};
+    use std::io;
+
+    let extension = source
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if extension != "mcpack" && extension != "mcaddon" {
+        return Err("Formato inválido. Selecione um arquivo .mcpack ou .mcaddon.".into());
+    }
+
+    let file_name = source
+        .file_name()
+        .ok_or_else(|| "O arquivo selecionado não possui um nome válido.".to_string())?;
+    fs::create_dir_all(destination_dir).map_err(|error| error.to_string())?;
+    let destination = destination_dir.join(file_name);
+
+    let mut input = File::open(source).map_err(|error| error.to_string())?;
+    let mut output = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&destination)
+        .map_err(|error| {
+            if error.kind() == io::ErrorKind::AlreadyExists {
+                "Já existe um arquivo com esse nome. Renomeie o pacote antes de importar.".to_string()
+            } else {
+                error.to_string()
+            }
+        })?;
+
+    if let Err(error) = io::copy(&mut input, &mut output) {
+        drop(output);
+        let _ = fs::remove_file(&destination);
+        return Err(format!("Falha ao copiar o pacote: {error}"));
+    }
+    output.sync_all().map_err(|error| error.to_string())?;
+    Ok(destination)
+}
 
 fn choose_game_executable(
     edition: GameEdition,
