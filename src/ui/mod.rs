@@ -839,7 +839,11 @@ fn import_addon_file(source: &Path, destination_dir: &Path) -> Result<PathBuf, S
         let _ = fs::remove_file(&destination);
         return Err(format!("Falha ao copiar o pacote: {error}"));
     }
-    output.sync_all().map_err(|error| error.to_string())?;
+    if let Err(error) = output.sync_all() {
+        drop(output);
+        let _ = fs::remove_file(&destination);
+        return Err(format!("Falha ao confirmar o arquivo importado: {error}"));
+    }
     Ok(destination)
 }
 
