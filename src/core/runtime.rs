@@ -902,7 +902,7 @@ mod tests {
         assert_eq!(shell_preview(&spaced), "'/tmp/Minecraft Folder/Minecraft.exe'");
         assert_eq!(
             shell_preview(&quoted),
-            "'/tmp/Jhon'\\\\''s Folder/Minecraft.exe'"
+            "'/tmp/Jhon'\\''s Folder/Minecraft.exe'"
         );
         assert_eq!(shell_preview(&OsString::from("/tmp/Minecraft.exe")), "/tmp/Minecraft.exe");
     }
