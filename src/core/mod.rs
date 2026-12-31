@@ -7,3 +7,4 @@ pub mod installation;
 pub mod logger;
 pub mod paths;
 pub mod runtime;
+pub mod storage;
