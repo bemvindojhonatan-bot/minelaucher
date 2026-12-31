@@ -31,7 +31,7 @@ fn redact_sensitive(input: &str) -> String {
             let mut value_start = index + key.len();
             let bytes = output.as_bytes();
             while value_start < bytes.len()
-                && matches!(bytes[value_start], b'=' | b':' | b'"' | b' ' | b'\\t')
+                && matches!(bytes[value_start], b'=' | b':' | b'"' | b' ' | b'\t')
             {
                 value_start += 1;
             }
@@ -45,7 +45,7 @@ fn redact_sensitive(input: &str) -> String {
             }
             let tail = &output[value_start..];
             let end_offset = tail.find(|ch: char| {
-                ch.is_whitespace() || matches!(ch, '&' | '"' | '\\'' | ',' | '}')
+                ch.is_whitespace() || matches!(ch, '&' | '"' | '\'' | ',' | '}')
             }).unwrap_or(tail.len());
             if end_offset == 0 {
                 break;
