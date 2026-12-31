@@ -99,6 +99,15 @@ impl<B: AndroidBackend> AndroidRuntimeController<B> {
         if !session.launcher_may_stop_backend() {
             return Ok(false);
         }
+        match self.backend.game_process_state(session)? {
+            GameProcessState::Exited => {}
+            GameProcessState::Running => {
+                return Err("O Minecraft ainda está em execução; o runtime foi preservado.".to_string());
+            }
+            GameProcessState::Unknown => {
+                return Err("Não foi possível confirmar que o Minecraft encerrou; o runtime foi preservado.".to_string());
+            }
+        }
         self.backend.stop_session(session)?;
         Ok(true)
     }
@@ -118,6 +127,7 @@ mod tests {
     struct MockBackend {
         ownership: SessionOwnership,
         stop_calls: usize,
+        game_state: GameProcessState,
     }
 
     impl AndroidBackend for MockBackend {
@@ -146,7 +156,7 @@ mod tests {
             if session.backend_id != self.id() {
                 return Err("sessão inválida".to_string());
             }
-            Ok(GameProcessState::Running)
+            Ok(self.game_state)
         }
 
         fn stop_session(&mut self, _session: &RuntimeSession) -> Result<(), String> {
@@ -160,6 +170,7 @@ mod tests {
         let backend = MockBackend {
             ownership: SessionOwnership::StartedByLauncher,
             stop_calls: 0,
+            game_state: GameProcessState::Exited,
         };
         let mut controller = AndroidRuntimeController::new(backend);
         let session = controller.start_or_attach().unwrap();
@@ -173,6 +184,7 @@ mod tests {
         let backend = MockBackend {
             ownership: SessionOwnership::AlreadyRunning,
             stop_calls: 0,
+            game_state: GameProcessState::Exited,
         };
         let mut controller = AndroidRuntimeController::new(backend);
         let session = controller.start_or_attach().unwrap();
@@ -186,6 +198,7 @@ mod tests {
         let backend = MockBackend {
             ownership: SessionOwnership::StartedByLauncher,
             stop_calls: 0,
+            game_state: GameProcessState::Exited,
         };
         let mut controller = AndroidRuntimeController::new(backend);
         let foreign = RuntimeSession {
@@ -199,10 +212,27 @@ mod tests {
     }
 
     #[test]
+    fn runtime_is_not_stopped_while_game_is_running_or_unknown() {
+        for game_state in [GameProcessState::Running, GameProcessState::Unknown] {
+            let backend = MockBackend {
+                ownership: SessionOwnership::StartedByLauncher,
+                stop_calls: 0,
+                game_state,
+            };
+            let mut controller = AndroidRuntimeController::new(backend);
+            let session = controller.start_or_attach().unwrap();
+
+            assert!(controller.stop_session(&session).is_err());
+            assert_eq!(controller.backend.stop_calls, 0);
+        }
+    }
+
+    #[test]
     fn game_process_state_is_delegated_to_backend() {
         let backend = MockBackend {
             ownership: SessionOwnership::StartedByLauncher,
             stop_calls: 0,
+            game_state: GameProcessState::Running,
         };
         let mut controller = AndroidRuntimeController::new(backend);
         let session = controller.start_or_attach().unwrap();
