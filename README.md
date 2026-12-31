@@ -78,10 +78,11 @@ chmod +x scripts/install-desktop.sh
 
 O instalador compila a versão release, copia o executável para `~/.local/bin/minelaucher`, registra o atalho em `~/.local/share/applications/` na categoria `Game` e instala o ícone roxo do MineLaucher em `~/.local/share/icons/hicolor/`. Não precisa de permissões de administrador. O menu também recebe palavras-chave para localizar o launcher por “Minecraft” ou “Bedrock”.
 
-Para remover somente o atalho e o binário instalados pelo script:
+Para remover o atalho, o executável e o ícone instalados, sem apagar os dados do jogo ou as configurações:
 
 ```bash
-rm -f ~/.local/share/applications/com.minelaucher.Launcher.desktop ~/.local/bin/minelaucher ~/.local/share/icons/hicolor/scalable/apps/com.minelaucher.Launcher.svg
+chmod +x scripts/uninstall-desktop.sh
+./scripts/uninstall-desktop.sh
 ```
 
 ## Estrutura
