@@ -60,4 +60,4 @@ Um módulo Binder presente no disco não significa que esteja carregado, que os 
 
 O gerenciador Android ainda não está implementado. O código UMU/Proton existente é um protótipo anterior de execução Windows e não é o runtime Android. Ele não deve ser apresentado como o mecanismo final de execução do Minecraft.
 
-A próxima implementação deve começar por um módulo de diagnóstico somente leitura e por uma interface de backend testável com mocks. Só depois dos testes de compatibilidade deve ser criado o primeiro adaptador real.
+O módulo de diagnóstico somente leitura já está implementado e pode ser executado pela página Launcher. A próxima etapa é criar uma interface de backend testável com mocks; só depois dos testes de compatibilidade deve ser criado o primeiro adaptador real.
