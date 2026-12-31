@@ -1,58 +1,17 @@
-# Arquitetura do runtime Bedrock
+# Protótipo anterior: runtime Windows/UMU
 
-## Objetivo
+> Este documento descreve uma direção técnica anterior. O alvo atual do MineLaucher é executar Minecraft Bedrock para Android em um runtime separado. O código UMU/Proton ainda presente no repositório é legado experimental e não deve ser tratado como o backend final.
 
-O MineLaucher deve ser um launcher Linux nativo, escrito em Rust/GTK4. O aplicativo BedrockOnLinux não será um requisito de interface nem um processo obrigatório. Isso não significa que todos os componentes de compatibilidade possam ser eliminados: o jogo Windows continua precisando de uma camada compatível, como UMU/Proton/Wine e seus componentes gráficos.
+O protótipo anterior investigou executar a edição Windows do Bedrock por UMU/Proton/Wine, com perfis separados e prefixos próprios. Essa abordagem não corresponde ao requisito atual de executar a versão Android e não deve receber novas funcionalidades até que a arquitetura Android seja validada.
 
-## Dois perfis, uma base técnica
+## Componentes legados
 
-O launcher mantém dois perfis de dados isolados:
+- core/runtime.rs: descoberta de UMU, executável Windows local, perfis, prefixos e prévia de plano de execução.
+- core/download.rs: motor genérico de downloads; não é autorização para baixar conteúdo do Minecraft.
+- platform/distro.rs: identificação da distribuição Linux.
 
-| Perfil | Diretório do jogo | Prefixo |
-|---|---|---|
-| Avaliação | `games/trial` | `prefixes/trial` |
-| Completo | `games/full` | `prefixes/full` |
+O plano de execução UMU é somente uma prévia. Ele não autentica uma conta, não verifica licença e não inicia o jogo. A integração legada BedrockOnLinux também permanece separada.
 
-Os perfis são separados para evitar misturar arquivos e estado do Wine. O perfil de avaliação não remove limites, não cria uma licença e não dispensa autenticação que a Microsoft exigir. A edição completa só poderá ser iniciada após autenticação e verificação oficial de acesso.
+## Direção atual
 
-## O que foi observado no BedrockOnLinux
-
-O arquivo upstream `bol/launch.py` é uma camada de orquestração extensa, não um pequeno executável independente. O fluxo depende de módulos de autenticação, configuração, prefixos, seleção de builds, preparação do engine, UMU/Proton e monitoramento do processo. Copiar somente esse arquivo não produziria um launcher funcional.
-
-O MineLaucher usa essa análise como referência de arquitetura, mas não incorpora o arquivo nem afirma ser compatível com todos os seus fluxos. Antes de adaptar qualquer trecho, é necessário revisar o arquivo, os avisos de copyright e as licenças de cada dependência.
-
-### Licenças e componentes externos
-
-O código de orquestração consultado declara licença MIT; qualquer adaptação futura deve preservar os avisos de copyright e incluir a licença aplicável. O Xodus consultado é distribuído sob GPL-3.0. Ele não deve ser incorporado ou ligado ao binário do MineLaucher sem uma revisão específica das obrigações da GPL; se vier a ser utilizado, a integração deve ser projetada e licenciada conscientemente, mantendo clara a separação entre processos quando aplicável. O MineLaucher não copia nem redistribui esses componentes neste momento.
-
-Referências upstream:
-- BedrockOnLinux: https://github.com/Wyze3306/BedrockOnLinux
-- Orquestração: https://github.com/Wyze3306/BedrockOnLinux/blob/main/bol/launch.py
-- UMU: https://github.com/Open-Wine-Components/umu
-- Xodus: https://github.com/xodus-gaming/xodus
-
-## Separação de responsabilidades
-
-- `core/runtime.rs`: descoberta de UMU, executável local, perfis, prefixos e plano de execução.
-- `core/installation.rs`: detecção somente leitura da integração legada.
-- `core/download.rs`: mecanismo genérico de downloads; não é autorização para baixar conteúdo do Minecraft.
-- `platform/distro.rs`: identificação da distribuição e gerenciadores de pacotes.
-- `ui/`: interface GTK4; não deve conter regras de autenticação ou licença.
-
-## Etapas antes de habilitar Jogar
-
-1. Implementar Microsoft Device Code Flow usando o client ID oficial registrado para o aplicativo.
-2. Trocar o token Microsoft por tokens Xbox Live/XSTS conforme o fluxo oficial.
-3. Consultar Minecraft Services e validar a identidade/acesso aplicável à edição selecionada.
-4. Implementar a aquisição/instalação somente por uma fonte autorizada e compatível.
-5. Gerenciar UMU/Proton e seus artefatos com versões fixadas, hashes verificados e atualização atômica.
-6. Construir e testar a invocação do processo em ambiente real, com logs e encerramento limpo.
-7. Só então habilitar o botão Jogar independente.
-
-Não armazenar senha Microsoft. Tokens devem ser protegidos pelo armazenamento seguro do sistema, com expiração, revogação e tratamento de falhas. Não colocar client secret em um binário desktop.
-
-## Estado atual
-
-O diagnóstico local é somente leitura. Encontrar `umu-run`, um executável `.exe` ou manifestos Vulkan não comprova que o jogo esteja autorizado nem que consiga iniciar. O plano UMU é uma prévia de comando, não um processo executado.
-
-O botão de integração legada permanece separado e só abre o BedrockOnLinux quando ele já está instalado. O motor independente ainda não substitui essa integração até que as etapas de autenticação, instalação e execução sejam implementadas e testadas.
+A arquitetura aprovada para investigação está em [android-runtime-architecture.md](android-runtime-architecture.md). O primeiro passo é diagnóstico somente leitura e uma abstração de backend testável. Nenhum backend Android foi aprovado ou implementado ainda.
