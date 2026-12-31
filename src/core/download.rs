@@ -33,7 +33,8 @@ pub struct DownloadConfig {
 
 impl Default for DownloadConfig {
     fn default() -> Self {
-        Self { max_concurrent: 4 }
+        // Keep network, disk and hashing pressure modest on low-memory systems.
+        Self { max_concurrent: 2 }
     }
 }
 
@@ -91,11 +92,11 @@ impl DownloadManager {
     }
 
     /// Downloads tasks concurrently and returns reports in completion order.
-    /// Progress is optional; a bounded channel is recommended by the caller.
+    /// Progress is optional; use a bounded channel so a slow UI cannot grow memory use.
     pub async fn download_many(
         &self,
         tasks: Vec<DownloadTask>,
-        progress: Option<tokio::sync::mpsc::UnboundedSender<DownloadProgress>>,
+        progress: Option<tokio::sync::mpsc::Sender<DownloadProgress>>,
     ) -> Vec<Result<DownloadReport, DownloadError>> {
         let limit = self.config.max_concurrent.max(1);
         let semaphore = Arc::new(Semaphore::new(limit));
@@ -122,7 +123,7 @@ impl DownloadManager {
     async fn download_one(
         &self,
         task: DownloadTask,
-        progress: Option<tokio::sync::mpsc::UnboundedSender<DownloadProgress>>,
+        progress: Option<tokio::sync::mpsc::Sender<DownloadProgress>>,
     ) -> Result<DownloadReport, DownloadError> {
         let url = parse_download_url(&task.url)?;
 
@@ -208,7 +209,7 @@ impl DownloadManager {
             downloaded += chunk.len() as u64;
 
             if let Some(sender) = &progress {
-                let _ = sender.send(DownloadProgress {
+                let _ = sender.try_send(DownloadProgress {
                     destination: task.destination.clone(),
                     downloaded,
                     total,
@@ -308,7 +309,7 @@ mod tests {
     }
 
     #[test]
-    fn default_parallelism_is_four() {
-        assert_eq!(DownloadConfig::default().max_concurrent, 4);
+    fn default_parallelism_is_two() {
+        assert_eq!(DownloadConfig::default().max_concurrent, 2);
     }
 }
