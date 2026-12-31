@@ -8,7 +8,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Preparação idempotente da estrutura de armazenamento própria (perfis, prefixos, runtime, downloads, logs e addons), sem tocar em instalações externas.
 - Interface GTK4 com tema escuro violeta e navegação entre Launcher, Addons, MCPDL, CurseForge e Configurações.
 - Menu lateral dividido por áreas, busca por seção sincronizada com a navegação e atalhos para a biblioteca local.
-- Página Addons com acesso direto à pasta de conteúdo do MineLaucher.
+- Página Addons com acesso direto à biblioteca local e importação segura de arquivos `.mcpack` e `.mcaddon`, sem sobrescrever pacotes existentes.
 - Página Configurações com atalhos funcionais para dados e logs, preparação da estrutura e informações do aplicativo.
 - Seleção dos perfis de avaliação e completo, com diretórios separados.
 - Diagnóstico local de arquitetura da CPU, distribuição Linux, Vulkan/ICD, UMU/Proton, executável do jogo e integração legada.
