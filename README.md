@@ -11,7 +11,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Página Addons com acesso direto à biblioteca local e importação segura de arquivos `.mcpack` e `.mcaddon`, sem sobrescrever pacotes existentes.
 - Página Configurações com atalhos funcionais para dados e logs, preparação da estrutura e informações do aplicativo.
 - Seleção dos perfis de avaliação e completo, com diretórios separados.
-- Diagnóstico local de arquitetura da CPU, distribuição Linux, Vulkan/ICD, UMU/Proton, executável do jogo e integração legada.
+- Diagnóstico local de arquitetura da CPU, distribuição Linux, Vulkan/ICD, UMU/Proton e executável Windows (protótipo legado), além da integração BedrockOnLinux.
 - Preparação e visualização de um plano de execução UMU, sem iniciar o jogo antes da validação de acesso.
 - Prefixos Wine separados por edição (`prefixes/trial` e `prefixes/full`).
 - Descoberta somente leitura de executáveis locais; a presença do arquivo não comprova licença.
@@ -30,7 +30,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 ### Ainda planejado
 - Login e perfil MineLaucher.
 - Autenticação Microsoft oficial (Device Code Flow), Xbox Live/XSTS e verificação de licença, sem armazenar senha Microsoft.
-- Motor independente de execução Bedrock via UMU/Proton, liberado somente após validação oficial de acesso.
+- Diagnóstico e gerenciador de runtime Android independente, com backend escolhido após testes de compatibilidade.
 - Catálogo e pesquisa reais para MCPDL e CurseForge.
 - Gerenciador visual de arquivos e addons.
 - Progresso de downloads conectado à interface.
@@ -40,9 +40,9 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 
 Os itens planejados não são apresentados como funcionalidades já disponíveis.
 
-## Arquitetura do runtime Bedrock
+## Arquitetura do runtime Android
 
-A análise do fluxo do BedrockOnLinux e o plano do motor independente estão documentados em [docs/bedrock-runtime-architecture.md](docs/bedrock-runtime-architecture.md). Os perfis Avaliação e Completo mantêm pastas e prefixos separados, mas ambos continuam sujeitos às exigências oficiais de autenticação e licença.
+O alvo atual é executar Minecraft Bedrock para Android em um runtime separado, iniciado sob demanda e encerrado após o jogo fechar. A arquitetura e os backends candidatos estão em [docs/android-runtime-architecture.md](docs/android-runtime-architecture.md). O protótipo anterior UMU/Proton está documentado como legado em [docs/bedrock-runtime-architecture.md](docs/bedrock-runtime-architecture.md).
 
 ## Roteiro de desenvolvimento
 
