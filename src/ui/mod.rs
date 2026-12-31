@@ -139,7 +139,7 @@ pub fn build_ui(app: &adw::Application) {
     let search = gtk::SearchEntry::new();
     search.set_placeholder_text(Some("Ir para seção…"));
     search.add_css_class("search-entry");
-    search.set_tooltip_text(Some("Digite Launcher, Teste, Completo, Addons ou Configurações"));
+    search.set_tooltip_text(Some("Buscar: Launcher, Addons, MCPDL, CurseForge ou Configurações"));
     let profile = gtk::Button::with_label("ⓘ  Sobre");
     profile.add_css_class("profile-button");
     let parent = window.clone();
@@ -212,7 +212,7 @@ pub fn build_ui(app: &adw::Application) {
 
     let refresh = gtk::Button::with_label("↻");
     refresh.add_css_class("quiet-button");
-    refresh.set_tooltip_text(Some("Verificar instalação novamente"));
+    refresh.set_tooltip_text(Some("Verificar se o BedrockOnLinux está instalado"));
     let status_for_refresh = status.clone();
     refresh.connect_clicked(move |_| {
         let manager = GameManager::detect();
@@ -224,7 +224,7 @@ pub fn build_ui(app: &adw::Application) {
         status_for_refresh.set_text(message);
     });
 
-    let play = gtk::Button::with_label("▶  Abrir legado");
+    let play = gtk::Button::with_label("▶  Abrir BedrockOnLinux");
     play.add_css_class("play-button");
     play.set_tooltip_text(Some("Abrir BedrockOnLinux instalado. O motor independente ainda está em desenvolvimento."));
     let status_for_play = status.clone();
