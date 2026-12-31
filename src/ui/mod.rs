@@ -886,3 +886,54 @@ fn choose_game_executable(
     });
     dialog.show();
 }
+
+#[cfg(test)]
+mod addon_import_tests {
+    use super::import_addon_file;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn test_directory() -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "minelaucher-addon-import-{}-{nonce}",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn imports_package_and_refuses_to_overwrite() {
+        let root = test_directory();
+        let source = root.join("source.mcpack");
+        let destination_dir = root.join("addons");
+        fs::create_dir_all(&root).expect("create test directory");
+        fs::write(&source, b"original package").expect("write source package");
+
+        let saved = import_addon_file(&source, &destination_dir).expect("import package");
+        assert_eq!(fs::read(&saved).expect("read imported package"), b"original package");
+
+        fs::write(&source, b"replacement package").expect("update source package");
+        assert!(import_addon_file(&source, &destination_dir).is_err());
+        assert_eq!(fs::read(&saved).expect("read preserved package"), b"original package");
+
+        fs::remove_dir_all(root).expect("remove test directory");
+    }
+
+    #[test]
+    fn rejects_non_bedrock_package_extensions() {
+        let root = test_directory();
+        let source = root.join("not-an-addon.zip");
+        let destination_dir = root.join("addons");
+        fs::create_dir_all(&root).expect("create test directory");
+        fs::write(&source, b"not an addon").expect("write invalid source");
+
+        assert!(import_addon_file(&source, &destination_dir).is_err());
+        assert!(!destination_dir.exists());
+
+        fs::remove_dir_all(root).expect("remove test directory");
+    }
+}
