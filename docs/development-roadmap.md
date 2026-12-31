@@ -12,7 +12,7 @@ Prioridade atual.
 - [x] Motor de downloads assíncrono com retomada e SHA-256 opcional.
 - [x] Limite padrão de duas transferências simultâneas e fila de progresso limitada.
 - [ ] Corrigir e testar todos os avisos e problemas de interface.
-- [ ] Criar diagnóstico Android somente leitura: CPU, virtualização, Binder/BinderFS, sessão gráfica, GPU, RAM e disco.
+- [x] Criar diagnóstico Android somente leitura: CPU, virtualização, Binder/BinderFS, sessão gráfica, GPU, RAM, disco e ferramentas disponíveis.
 - [ ] Definir a matriz de compatibilidade e escolher o primeiro backend após testes reais.
 - [ ] Criar a interface modular do Android Runtime Manager e testes com backend simulado.
 - [ ] Implementar preparação/instalação do backend por fontes oficiais, com consentimento e sem alterações silenciosas no sistema.
