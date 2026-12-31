@@ -23,8 +23,8 @@ jobs:
 
       - name: Validate Linux desktop installer
         run: |
-          bash -n scripts/install-desktop.sh
-          shellcheck scripts/install-desktop.sh
+          bash -n scripts/install-desktop.sh scripts/uninstall-desktop.sh
+          shellcheck scripts/install-desktop.sh scripts/uninstall-desktop.sh
 
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
