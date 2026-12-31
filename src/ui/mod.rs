@@ -9,7 +9,6 @@ use crate::core::runtime::{GameEdition, RuntimeManager};
 use std::{cell::Cell, path::{Path, PathBuf}, rc::Rc};
 
 pub fn build_ui(app: &adw::Application) {
-    use crate::core::game_manager::{GameManager, GameState};
     use crate::core::logger::{write_log, LogLevel};
     use crate::core::paths::LauncherPaths;
 
@@ -173,7 +172,7 @@ pub fn build_ui(app: &adw::Application) {
     status_pill.add_css_class("status-pill");
     status_pill.set_hexpand(true);
     let status_dot = label("●", "status-dot");
-    let status = gtk::Label::new(Some("Verificando BedrockOnLinux…"));
+    let status = gtk::Label::new(Some("Runtime Android independente: aguardando diagnóstico."));
     status.add_css_class("muted");
     status.set_ellipsize(gtk::pango::EllipsizeMode::End);
     status_pill.append(&status_dot);
@@ -212,35 +211,26 @@ pub fn build_ui(app: &adw::Application) {
 
     let refresh = gtk::Button::with_label("↻");
     refresh.add_css_class("quiet-button");
-    refresh.set_tooltip_text(Some("Verificar se o BedrockOnLinux está instalado"));
+    refresh.set_tooltip_text(Some("Atualizar diagnóstico do host Android"));
     let status_for_refresh = status.clone();
     refresh.connect_clicked(move |_| {
-        let manager = GameManager::detect();
-        let message = match manager.state() {
-            GameState::Ready => "BedrockOnLinux detectado e pronto para iniciar.",
-            GameState::NotInstalled => "BedrockOnLinux não foi encontrado.",
-            GameState::DetectionUnavailable(_) => "Não foi possível verificar o ambiente.",
-        };
-        status_for_refresh.set_text(message);
+        let report = crate::core::android_runtime::inspect_host();
+        let ready = report.checks.iter()
+            .filter(|check| check.status == crate::core::android_runtime::CheckStatus::Ready)
+            .count();
+        let total = report.checks.len();
+        status_for_refresh.set_text(&format!("Host Android: {ready}/{total} verificações OK."));
     });
 
-    let play = gtk::Button::with_label("▶  Abrir BedrockOnLinux");
+    let play = gtk::Button::with_label("⌁  Diagnosticar Android");
     play.add_css_class("play-button");
-    play.set_tooltip_text(Some("Abrir BedrockOnLinux instalado. O motor independente ainda está em desenvolvimento."));
+    play.set_tooltip_text(Some("Executar diagnóstico somente leitura do runtime Android independente"));
     let status_for_play = status.clone();
-    let log_for_play = log_path.clone();
+    let parent_for_play = window.clone();
     play.connect_clicked(move |_| {
-        let manager = GameManager::detect();
-        match manager.launch() {
-            Ok(_child) => {
-                status_for_play.set_text("BedrockOnLinux iniciado.");
-                let _ = write_log(&log_for_play, LogLevel::Info, "BedrockOnLinux iniciado pelo launcher");
-            }
-            Err(error) => {
-                status_for_play.set_text(&format!("Falha ao iniciar: {error}"));
-                let _ = write_log(&log_for_play, LogLevel::Error, format!("Falha ao iniciar BedrockOnLinux: {error}"));
-            }
-        }
+        let report = crate::core::android_runtime::inspect_host();
+        status_for_play.set_text(&format!("Diagnóstico concluído: {} verificações.", report.checks.len()));
+        show_message(&parent_for_play, "Diagnóstico do host Android", &report.format_text());
     });
 
     let data_dir: PathBuf = paths.data_dir.clone();
@@ -279,13 +269,7 @@ pub fn build_ui(app: &adw::Application) {
     root.append(&footer);
     window.set_content(Some(&root));
 
-    let manager = GameManager::detect();
-    let initial = match manager.state() {
-        GameState::Ready => "BedrockOnLinux detectado como integração legada. O novo diagnóstico fica na página Launcher.",
-        GameState::NotInstalled => "Modo independente em preparação. Abra Launcher para selecionar Teste ou Completo e diagnosticar o ambiente.",
-        GameState::DetectionUnavailable(_) => "Detecção legada indisponível. Abra Launcher para diagnosticar o runtime independente.",
-    };
-    status.set_text(initial);
+    status.set_text("Modo independente em preparação. Use o diagnóstico Android na página Launcher.");
     window.present();
 }
 
