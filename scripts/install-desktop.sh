@@ -45,9 +45,11 @@ Name=MineLaucher
 GenericName=Minecraft Launcher
 Comment=Launcher nativo de Minecraft para Linux
 Exec="$EXEC_PATH_ESCAPED"
+TryExec="$EXEC_PATH_ESCAPED"
 Icon=$ICON_NAME
 Terminal=false
 Categories=Game;
+Keywords=Minecraft;Bedrock;Launcher;
 StartupNotify=true
 StartupWMClass=minelaucher
 EOF
