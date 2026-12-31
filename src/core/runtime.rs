@@ -884,4 +884,51 @@ mod tests {
 
         let _ = fs::remove_dir_all(paths.data_dir.parent().unwrap());
     }
+
+    #[test]
+    fn edition_id_parsing_is_case_insensitive_and_defaults_safely() {
+        assert_eq!(GameEdition::from_id("full"), GameEdition::Full);
+        assert_eq!(GameEdition::from_id("FULL"), GameEdition::Full);
+        assert_eq!(GameEdition::from_id("trial"), GameEdition::Trial);
+        assert_eq!(GameEdition::from_id("unknown"), GameEdition::Trial);
+        assert_eq!(GameEdition::from_id(""), GameEdition::Trial);
+    }
+
+    #[test]
+    fn launch_preview_quotes_arguments_with_spaces_and_single_quotes() {
+        let spaced = OsString::from("/tmp/Minecraft Folder/Minecraft.exe");
+        let quoted = OsString::from("/tmp/Jhon's Folder/Minecraft.exe");
+
+        assert_eq!(shell_preview(&spaced), "'/tmp/Minecraft Folder/Minecraft.exe'");
+        assert_eq!(
+            shell_preview(&quoted),
+            "'/tmp/Jhon'\\\\''s Folder/Minecraft.exe'"
+        );
+        assert_eq!(shell_preview(&OsString::from("/tmp/Minecraft.exe")), "/tmp/Minecraft.exe");
+    }
+
+    #[test]
+    fn launch_plan_keeps_each_edition_prefix_isolated() {
+        let executable = Path::new("/tmp/Minecraft.exe");
+        let proton = Path::new("/tmp/proton");
+        let trial = build_launch_plan(
+            Path::new("/usr/bin/umu-run"),
+            executable,
+            proton,
+            GameEdition::Trial,
+            PathBuf::from("/tmp/prefixes/trial"),
+        );
+        let full = build_launch_plan(
+            Path::new("/usr/bin/umu-run"),
+            executable,
+            proton,
+            GameEdition::Full,
+            PathBuf::from("/tmp/prefixes/full"),
+        );
+
+        assert_ne!(trial.wine_prefix, full.wine_prefix);
+        assert_eq!(trial.edition, GameEdition::Trial);
+        assert_eq!(full.edition, GameEdition::Full);
+    }
+
 }
