@@ -1,5 +1,6 @@
 //! Launcher business logic. This module must not depend on GTK.
 
+pub mod android_runtime;
 pub mod artifact;
 pub mod download;
 pub mod file_manager;
