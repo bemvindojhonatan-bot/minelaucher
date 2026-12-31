@@ -914,11 +914,11 @@ mod addon_import_tests {
         fs::write(&source, b"original package").expect("write source package");
 
         let saved = import_addon_file(&source, &destination_dir).expect("import package");
-        assert_eq!(fs::read(&saved).expect("read imported package"), b"original package");
+        assert_eq!(fs::read(&saved).expect("read imported package").as_slice(), b"original package");
 
         fs::write(&source, b"replacement package").expect("update source package");
         assert!(import_addon_file(&source, &destination_dir).is_err());
-        assert_eq!(fs::read(&saved).expect("read preserved package"), b"original package");
+        assert_eq!(fs::read(&saved).expect("read preserved package").as_slice(), b"original package");
 
         fs::remove_dir_all(root).expect("remove test directory");
     }
