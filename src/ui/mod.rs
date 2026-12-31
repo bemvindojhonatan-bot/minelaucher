@@ -760,11 +760,11 @@ fn build_launcher_page(
     // The legacy Windows/UMU diagnostic is lazy to keep page startup light.
     page.append(&diagnostic_card);
 
-    page.append(&label("PASTAS DOS PERFIS", "section-heading"));
+    page.append(&label("PASTAS DO PROTÓTIPO WINDOWS (LEGADO)", "section-heading"));
     let folders = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let trial_folder = gtk::Button::with_label("Pasta da avaliação");
+    let trial_folder = gtk::Button::with_label("Pasta Trial (legado)");
     trial_folder.add_css_class("quiet-button");
-    let full_folder = gtk::Button::with_label("Pasta do completo");
+    let full_folder = gtk::Button::with_label("Pasta Full (legado)");
     full_folder.add_css_class("quiet-button");
 
     let trial_path = paths.data_dir.join("games").join("trial");
@@ -781,9 +781,9 @@ fn build_launcher_page(
     page.append(&folders);
 
     let locate_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let locate_trial = gtk::Button::with_label("Localizar executável da avaliação");
+    let locate_trial = gtk::Button::with_label("Localizar .exe Trial (legado)");
     locate_trial.add_css_class("quiet-button");
-    let locate_full = gtk::Button::with_label("Localizar executável completo");
+    let locate_full = gtk::Button::with_label("Localizar .exe Full (legado)");
     locate_full.add_css_class("quiet-button");
     let game_path_status = label(
         "Nenhum executável foi selecionado manualmente.",
@@ -818,7 +818,7 @@ fn build_launcher_page(
     page.append(&game_path_status);
 
     let prepare_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let prepare_storage = gtk::Button::with_label("Preparar estrutura independente");
+    let prepare_storage = gtk::Button::with_label("Preparar estrutura do protótipo legado");
     prepare_storage.add_css_class("quiet-button");
     let storage_status = label(
         "Pastas próprias do MineLaucher ainda não foram preparadas.",
@@ -844,7 +844,7 @@ fn build_launcher_page(
     page.append(&storage_status);
 
     let note = label(
-        "Observação: a edição de avaliação oficial também pode exigir autenticação e autorização da Microsoft. O MineLaucher não remove limites de avaliação, não simula licença e não distribui arquivos do jogo.",
+        "O protótipo Windows/UMU está arquivado e não inicia o Minecraft Android. A versão Android deve ser instalada pelo Google Play oficial, com a conta e a licença correspondentes. O MineLaucher não distribui arquivos do jogo.",
         "muted",
     );
     note.set_wrap(true);
