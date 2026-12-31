@@ -12,10 +12,10 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Página Configurações com atalhos funcionais para dados e logs, preparação da estrutura e informações do aplicativo.
 - Seleção dos perfis de avaliação e completo, com diretórios separados.
 - Diagnóstico local somente leitura do host Android: arquitetura, KVM, Binder/BinderFS, Wayland/X11, manifestos Vulkan, RAM, espaço em disco e descoberta de ferramentas; diagnóstico UMU/Proton mantido apenas como protótipo legado.
-- Preparação e visualização de um plano de execução UMU, sem iniciar o jogo antes da validação de acesso.
-- Prefixos Wine separados por edição (`prefixes/trial` e `prefixes/full`).
-- Descoberta somente leitura de executáveis locais; a presença do arquivo não comprova licença.
-- Busca do UMU gerenciado em `runtime/umu/umu-run`, com fallback para `umu-run` no PATH.
+- Protótipo legado: preparação e visualização de um plano de execução UMU, sem iniciar o jogo.
+- Protótipo legado: prefixos Wine separados por edição (`prefixes/trial` e `prefixes/full`).
+- Protótipo legado: descoberta somente leitura de executáveis Windows locais; a presença do arquivo não comprova licença.
+- Protótipo legado: busca do UMU gerenciado em `runtime/umu/umu-run`, com fallback para `umu-run` no PATH.
 - Detecção do aplicativo BedrockOnLinux instalado via Flatpak.
 - Ação **Jogar** inicia o BedrockOnLinux quando ele está instalado.
 - Pastas de configuração, dados e cache seguem os diretórios XDG.
@@ -30,7 +30,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 ### Ainda planejado
 - Login e perfil MineLaucher.
 - Autenticação Microsoft oficial (Device Code Flow), Xbox Live/XSTS e verificação de licença, sem armazenar senha Microsoft.
-- Diagnóstico e gerenciador de runtime Android independente, com backend escolhido após testes de compatibilidade.
+- Gerenciador de runtime Android independente, com backend escolhido após testes de compatibilidade e processo de jogo monitorado.
 - Catálogo e pesquisa reais para MCPDL e CurseForge.
 - Gerenciador visual de arquivos e addons.
 - Progresso de downloads conectado à interface.
@@ -74,20 +74,17 @@ cargo run
 
 ## Integração Bedrock
 
-O MineLaucher não baixa nem distribui o jogo. O painel independente separa os perfis **Avaliação** e **Completo** e diagnostica requisitos locais. A autenticação Microsoft, a validação da licença e a inicialização independente ainda não estão concluídas. A ação **Abrir legado** inicia o BedrockOnLinux quando ele já está instalado via Flatpak. A aquisição do Minecraft e a autenticação devem ocorrer pelos canais oficiais compatíveis.
+O alvo atual é Minecraft Bedrock para Android. O gerenciador Android ainda não foi implementado e nenhum backend foi aprovado. O diagnóstico do host já está disponível na página Launcher, mas é somente leitura: não instala pacotes, não carrega módulos do kernel e não inicia o Android.
 
-### Diagnóstico e pastas
+O MineLaucher não baixa nem redistribui o jogo. A instalação deve ocorrer pelo Google Play oficial em um runtime compatível, usando a conta e a licença do próprio usuário. A interface não solicita a senha Google. A ação **Abrir legado** continua disponível apenas para iniciar uma instalação BedrockOnLinux já existente via Flatpak.
 
-Os arquivos de cada perfil devem ficar em:
+### Protótipo anterior Windows/UMU
+
+As pastas abaixo pertencem ao protótipo anterior de execução Windows, não ao runtime Android final:
 
 - `~/.local/share/minelaucher/games/trial/`
 - `~/.local/share/minelaucher/games/full/`
-
-Os prefixos independentes ficam em:
-
 - `~/.local/share/minelaucher/prefixes/trial/`
 - `~/.local/share/minelaucher/prefixes/full/`
 
-O runtime UMU poderá ser gerenciado pelo launcher em `~/.local/share/minelaucher/runtime/umu/umu-run`; enquanto não houver uma instalação gerenciada, o diagnóstico procura `umu-run` no `PATH`.
-
-Opcionalmente, o executável de cada perfil pode ser definido pelas variáveis `MINELAUCHER_TRIAL_EXE` ou `MINELAUCHER_FULL_EXE`. O diagnóstico procura `Minecraft.Windows.exe` ou `Minecraft.exe` e não verifica direitos de acesso.
+A busca por `umu-run` e pelos executáveis `Minecraft.Windows.exe` / `Minecraft.exe` permanece no código como experimento legado. Ela não inicia Minecraft Android e não comprova licença.
