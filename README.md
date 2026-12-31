@@ -37,6 +37,10 @@ Os itens planejados não são apresentados como funcionalidades já disponíveis
 
 A análise do fluxo do BedrockOnLinux e o plano do motor independente estão documentados em [docs/bedrock-runtime-architecture.md](docs/bedrock-runtime-architecture.md). Os perfis Avaliação e Completo mantêm pastas e prefixos separados, mas ambos continuam sujeitos às exigências oficiais de autenticação e licença.
 
+## Roteiro de desenvolvimento
+
+A ordem de implementação, os critérios de segurança e as próximas etapas estão em [docs/development-roadmap.md](docs/development-roadmap.md). O foco atual é concluir o launcher independente antes de iniciar o projeto MineHub ou recursos de servidor.
+
 ## Requisitos de desenvolvimento
 
 Em Debian/Kali:
