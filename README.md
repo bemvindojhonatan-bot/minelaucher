@@ -18,6 +18,8 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Pastas de configuração, dados e cache seguem os diretórios XDG.
 - Registro de inicialização e erros em arquivo de log.
 - Motor de downloads assíncrono com transferências concorrentes, retomada HTTP e validação SHA-256 opcional (ainda sem catálogo de pacotes oficiais conectado).
+- Tipo `VerifiedArtifact` que só aceita metadados HTTPS, caminho absoluto e SHA-256 de 64 caracteres antes de criar uma tarefa com checksum obrigatório.
+- Preparação de diretórios próprios e isolados para jogo, prefixos, runtime, downloads, logs e addons; arquivos existentes são preservados.
 - Gerenciador de movimentação de arquivos em lote, sem sobrescrita silenciosa.
 - Detecção de distribuição Linux e gerenciadores de pacotes.
 - Workflow de CI para compilar e executar os testes.
@@ -29,6 +31,7 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Catálogo e pesquisa reais para MCPDL e CurseForge.
 - Gerenciador visual de arquivos e addons.
 - Progresso de downloads conectado à interface.
+- Catálogo assinado/confiável de metadados de artefatos oficiais; o tipo `VerifiedArtifact` valida formato e integridade, mas não autentica sozinho a origem do manifesto.
 - Instalação e atualização por fontes autorizadas e compatíveis.
 - Pacotes Flatpak, DEB e AppImage.
 
