@@ -21,19 +21,23 @@ impl LogLevel {
 /// This is a defensive last line, not a substitute for never logging credentials.
 fn redact_sensitive(input: &str) -> String {
     let mut output = input.to_string();
-    for marker in [
-        "access_token=", "access_token:", "access_token\\\":\\\"",
-        "refresh_token=", "refresh_token:", "refresh_token\\\":\\\"",
-        "client_secret=", "client_secret:", "client_secret\\\":\\\"",
-        "device_code=", "device_code:", "device_code\\\":\\\"",
-        "authorization=", "authorization:", "authorization\\\":\\\"",
-        "id_token=", "id_token:", "id_token\\\":\\\"",
-        "bearer ",
+    for key in [
+        "access_token", "refresh_token", "client_secret",
+        "device_code", "authorization", "id_token",
     ] {
         loop {
             let lower = output.to_ascii_lowercase();
-            let Some(index) = lower.find(marker) else { break };
-            let value_start = index + marker.len();
+            let Some(index) = lower.find(key) else { break };
+            let mut value_start = index + key.len();
+            let bytes = output.as_bytes();
+            while value_start < bytes.len()
+                && matches!(bytes[value_start], b'=' | b':' | b'"' | b' ' | b'\\t')
+            {
+                value_start += 1;
+            }
+            if value_start >= bytes.len() {
+                break;
+            }
             let tail = &output[value_start..];
             let end_offset = tail.find(|ch: char| {
                 ch.is_whitespace() || matches!(ch, '&' | '"' | '\\'' | ',' | '}')
@@ -44,6 +48,17 @@ fn redact_sensitive(input: &str) -> String {
             output.replace_range(value_start..value_start + end_offset, "[REDACTED]");
         }
     }
+
+    loop {
+        let lower = output.to_ascii_lowercase();
+        let Some(index) = lower.find("bearer ") else { break };
+        let value_start = index + "bearer ".len();
+        let tail = &output[value_start..];
+        let end_offset = tail.find(char::is_whitespace).unwrap_or(tail.len());
+        if end_offset == 0 { break; }
+        output.replace_range(value_start..value_start + end_offset, "[REDACTED]");
+    }
+
     output
 }
 
