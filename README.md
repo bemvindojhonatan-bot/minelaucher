@@ -16,8 +16,8 @@ Launcher nativo para Linux, escrito em Rust com GTK4 e Libadwaita. O projeto nã
 - Protótipo legado: prefixos Wine separados por edição (`prefixes/trial` e `prefixes/full`).
 - Protótipo legado: descoberta somente leitura de executáveis Windows locais; a presença do arquivo não comprova licença.
 - Protótipo legado: busca do UMU gerenciado em `runtime/umu/umu-run`, com fallback para `umu-run` no PATH.
-- Detecção do aplicativo BedrockOnLinux instalado via Flatpak.
-- Ação **Jogar** inicia o BedrockOnLinux quando ele está instalado.
+- Detecção do BedrockOnLinux via Flatpak permanece no módulo de compatibilidade legado; a interface principal não depende mais dele.
+- A ação principal da interface executa o diagnóstico Android somente leitura; ainda não inicia um runtime nem o Minecraft.
 - Pastas de configuração, dados e cache seguem os diretórios XDG.
 - Registro de inicialização e erros em arquivo de log.
 - Motor de downloads assíncrono com transferências concorrentes, retomada HTTP e validação SHA-256 opcional (ainda sem catálogo de pacotes oficiais conectado).
@@ -76,7 +76,7 @@ cargo run
 
 O alvo atual é Minecraft Bedrock para Android. O gerenciador Android ainda não foi implementado e nenhum backend foi aprovado. O diagnóstico do host já está disponível na página Launcher, mas é somente leitura: não instala pacotes, não carrega módulos do kernel e não inicia o Android.
 
-O MineLaucher não baixa nem redistribui o jogo. A instalação deve ocorrer pelo Google Play oficial em um runtime compatível, usando a conta e a licença do próprio usuário. A interface não solicita a senha Google. A ação **Abrir legado** continua disponível apenas para iniciar uma instalação BedrockOnLinux já existente via Flatpak.
+O MineLaucher não baixa nem redistribui o jogo. A instalação deve ocorrer pelo Google Play oficial em um runtime compatível, usando a conta e a licença do próprio usuário. A interface não solicita a senha Google. O BedrockOnLinux permanece apenas como integração de compatibilidade no código; não é requisito para abrir o MineLaucher e não é acionado pela ação principal.
 
 ### Protótipo anterior Windows/UMU
 
