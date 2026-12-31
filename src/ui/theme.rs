@@ -9,7 +9,7 @@ pub fn install() {
         .logo-mark { background: linear-gradient(145deg, #d3a5ff 0%, #9255f5 45%, #5130a7 100%); color: white; border: 1px solid #d5b6ff; border-radius: 15px; min-width: 38px; min-height: 38px; font-size: 17px; font-weight: 950; }
         .logo-sub { color: #a99abc; font-size: 9px; font-weight: 850; letter-spacing: 2.1px; }
         .nav-caption { color: #756987; font-size: 9px; font-weight: 900; letter-spacing: 1.8px; margin: 28px 10px 9px; }
-        .nav-button { min-height: 37px; border-radius: 11px; margin: 2px 0; padding: 0 10px; background: transparent; color: #a99ebd; border: 1px solid transparent; font-size: 13px; font-weight: 750; text-align: left; }
+        .nav-button { min-height: 37px; border-radius: 11px; margin: 2px 0; padding: 0 10px; background: transparent; color: #a99ebd; border: 1px solid transparent; font-size: 13px; font-weight: 750; }
         .nav-button:hover { background: #251b38; color: #fff; border-color: #3c2b57; }
         .nav-button:checked { background: linear-gradient(100deg, #382354, #251a3b); color: #f3e8ff; border: 1px solid #7651aa; }
         .sidebar-foot { color: #746781; font-size: 9px; font-weight: 750; letter-spacing: 1px; }
