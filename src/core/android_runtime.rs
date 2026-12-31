@@ -4,6 +4,7 @@
 //! start Android, or launch the game. It only inspects the current host.
 
 use std::path::{Path, PathBuf};
+use std::os::unix::fs::FileTypeExt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckStatus {
@@ -133,9 +134,9 @@ pub fn inspect_host() -> AndroidHostReport {
             CheckStatus::Missing
         },
         detail: if kvm_available {
-            " /dev/kvm está disponível; isso pode permitir aceleração do Android Emulator.".trim().to_string()
+            "/dev/kvm foi encontrado; o acesso do usuário e a aceleração real ainda precisam ser testados.".to_string()
         } else {
-            " /dev/kvm não foi encontrado; o Android Emulator pode ficar sem aceleração de hardware.".trim().to_string()
+            "/dev/kvm não foi encontrado; o Android Emulator pode ficar sem aceleração de hardware.".to_string()
         },
     });
     checks.push(HostCheck {
@@ -227,7 +228,11 @@ fn binder_device_available() -> bool {
         "/dev/binderfs/binder",
     ]
     .iter()
-    .any(|path| Path::new(path).exists())
+    .any(|path| {
+        std::fs::metadata(path)
+            .map(|metadata| metadata.file_type().is_char_device())
+            .unwrap_or(false)
+    })
 }
 
 fn vulkan_icd_available() -> bool {
