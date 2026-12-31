@@ -218,7 +218,7 @@ impl RuntimeManager {
             Ok(_) => RuntimeCheck {
                 name: "Motor de downloads",
                 level: CheckLevel::Ready,
-                detail: "Cliente HTTP inicializado com limite de 4 transferências simultâneas. Nenhum arquivo foi baixado; o catálogo oficial de pacotes ainda precisa ser configurado.".to_string(),
+                detail: format!("Cliente HTTP inicializado com limite de {} transferências simultâneas. Nenhum arquivo foi baixado; o catálogo oficial de pacotes ainda precisa ser configurado.", DownloadConfig::default().max_concurrent),
             },
             Err(error) => RuntimeCheck {
                 name: "Motor de downloads",
