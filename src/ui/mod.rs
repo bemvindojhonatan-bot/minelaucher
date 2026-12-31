@@ -54,13 +54,7 @@ pub fn build_ui(app: &adw::Application) {
 
     let launcher = build_launcher_page(paths.clone(), window.clone());
 
-    let addons = make_page(
-        "Addons", "Sua biblioteca local, organizada em um só lugar.",
-        "SUA CENTRAL DE CONTEÚDO", "Tudo pronto para sua próxima aventura.",
-        "Gerencie seus arquivos e mantenha seus conteúdos do Minecraft organizados.",
-        [("PASTA LOCAL", "Meus addons", "Abra a pasta de dados para adicionar ou organizar seus arquivos."),
-         ("ORGANIZAÇÃO", "Gerenciador", "A seleção e movimentação de vários arquivos será integrada aqui.")],
-    );
+    let addons = build_addons_page(paths.clone(), window.clone());
     let mcpdl = make_page(
         "MCPDL", "Conteúdo da comunidade em um espaço dedicado.",
         "MCPDL • COMUNIDADE", "Descubra novos conteúdos.",
@@ -295,6 +289,71 @@ pub fn build_ui(app: &adw::Application) {
     window.present();
 }
 
+
+/// Local add-on library page. Online catalogs are intentionally not simulated.
+fn build_addons_page(
+    paths: crate::core::paths::LauncherPaths,
+    parent: adw::ApplicationWindow,
+) -> gtk::Box {
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    page.add_css_class("page");
+    page.set_hexpand(true);
+    page.set_vexpand(true);
+
+    page.append(&label("Addons", "page-title"));
+    page.append(&label(
+        "Sua biblioteca local de conteúdo para Minecraft Bedrock.",
+        "page-subtitle",
+    ));
+
+    let hero = gtk::Box::new(gtk::Orientation::Vertical, 9);
+    hero.add_css_class("hero");
+    hero.append(&label("BIBLIOTECA LOCAL", "hero-tag"));
+    hero.append(&label("Seus addons em um só lugar.", "hero-title"));
+    let copy = label(
+        "Adicione arquivos compatíveis à pasta do MineLaucher. O catálogo, a instalação automática e a validação de compatibilidade ainda serão integrados.",
+        "hero-copy",
+    );
+    copy.set_wrap(true);
+    copy.set_xalign(0.0);
+    hero.append(&copy);
+    page.append(&hero);
+
+    let library = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    library.add_css_class("content-card");
+    library.append(&label("PASTA DE ADDONS", "section-heading"));
+    let addon_path = paths.data_dir.join("addons");
+    let path_label = label(&addon_path.display().to_string(), "muted");
+    path_label.set_selectable(true);
+    path_label.set_wrap(true);
+    library.append(&path_label);
+
+    let open = gtk::Button::with_label("Abrir biblioteca de addons");
+    open.add_css_class("play-button");
+    let parent_open = parent.clone();
+    open.connect_clicked(move |_| {
+        if let Err(error) = open_folder(&addon_path) {
+            show_message(&parent_open, "Não foi possível abrir a biblioteca", &error);
+        }
+    });
+    library.append(&open);
+    page.append(&library);
+
+    let info = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    info.add_css_class("content-card");
+    info.append(&label("INTEGRAÇÕES", "section-heading"));
+    info.append(&label("Gerenciador visual • Em desenvolvimento", "card-heading"));
+    let detail = label(
+        "A movimentação em lote já existe no núcleo do projeto, mas a interface para importar, remover e organizar pacotes ainda precisa ser conectada. Nenhum addon será instalado silenciosamente.",
+        "muted",
+    );
+    detail.set_wrap(true);
+    detail.set_xalign(0.0);
+    info.append(&detail);
+    page.append(&info);
+
+    page
+}
 
 /// Settings page with working shortcuts to launcher-owned folders.
 fn build_settings_page(
