@@ -499,6 +499,38 @@ fn build_launcher_page(
     hero.append(&copy);
     page.append(&hero);
 
+    // Android host checks are read-only and run only when the user requests them.
+    let android_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    android_card.add_css_class("content-card");
+    android_card.append(&label("COMPATIBILIDADE ANDROID", "section-heading"));
+    let android_copy = label(
+        "Verifique Binder, KVM, sessão gráfica, Vulkan, memória e ferramentas disponíveis. Este teste não instala nem inicia nada.",
+        "muted",
+    );
+    android_copy.set_wrap(true);
+    android_copy.set_xalign(0.0);
+    android_card.append(&android_copy);
+
+    let android_diagnose = gtk::Button::with_label("⌁  Diagnosticar host Android");
+    android_diagnose.add_css_class("play-button");
+    android_card.append(&android_diagnose);
+
+    let android_results = gtk::Label::new(Some(
+        "O diagnóstico Android ainda não foi executado.",
+    ));
+    android_results.set_wrap(true);
+    android_results.set_xalign(0.0);
+    android_results.set_selectable(true);
+    android_results.add_css_class("muted");
+    android_card.append(&android_results);
+
+    let android_results_target = android_results.clone();
+    android_diagnose.connect_clicked(move |_| {
+        let report = crate::core::android_runtime::inspect_host();
+        android_results_target.set_text(&report.format_text());
+    });
+    page.append(&android_card);
+
     // Explicit local development session. This never authenticates a user or
     // unlocks Minecraft; it only enables local storage checks for development.
     let dev_card = gtk::Box::new(gtk::Orientation::Vertical, 9);
@@ -629,10 +661,10 @@ fn build_launcher_page(
 
     let diagnostic_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
     diagnostic_card.add_css_class("content-card");
-    diagnostic_card.append(&label("VERIFICAÇÃO DO AMBIENTE", "section-heading"));
+    diagnostic_card.append(&label("PROTÓTIPO LEGADO • WINDOWS / UMU", "section-heading"));
 
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let diagnose = gtk::Button::with_label("⌁  Diagnosticar runtime");
+    let diagnose = gtk::Button::with_label("⌁  Diagnosticar protótipo legado");
     diagnose.add_css_class("play-button");
     let selected_label = gtk::Label::new(Some("Edição selecionada: avaliação"));
     selected_label.add_css_class("muted");
@@ -645,7 +677,7 @@ fn build_launcher_page(
     let results = gtk::Box::new(gtk::Orientation::Vertical, 8);
     results.add_css_class("diagnostic-results");
     let initial = label(
-        "Clique em Diagnosticar runtime para verificar UMU, Vulkan, arquivos locais e a integração legada.",
+        "Esta verificação é do protótipo Windows/UMU antigo. O runtime Android é diagnosticado no painel acima.",
         "muted",
     );
     initial.set_wrap(true);
@@ -725,10 +757,7 @@ fn build_launcher_page(
         results_for_diagnose.append(&security);
     });
 
-    // Populate the runtime report as soon as the Launcher page is built.
-    // The same button remains available for manual re-checks.
-    diagnose.emit_clicked();
-
+    // The legacy Windows/UMU diagnostic is lazy to keep page startup light.
     page.append(&diagnostic_card);
 
     page.append(&label("PASTAS DOS PERFIS", "section-heading"));
