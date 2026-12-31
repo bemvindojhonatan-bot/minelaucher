@@ -65,6 +65,25 @@ cargo test
 cargo run
 ```
 
+## Instalar no menu de aplicativos/jogos
+
+No Debian, BunsenLabs, Ubuntu e derivados, com Rust/Cargo e as dependências GTK4 instaladas:
+
+```bash
+git clone -b teste https://github.com/bemvindojhonatan-bot/minelaucher.git
+cd minelaucher
+chmod +x scripts/install-desktop.sh
+./scripts/install-desktop.sh
+```
+
+O instalador compila a versão release, copia o executável para `~/.local/bin/minelaucher` e cria `~/.local/share/applications/com.minelaucher.Launcher.desktop` na categoria `Game`. Não precisa de permissões de administrador. O ícone usa o ícone genérico de jogos do tema instalado.
+
+Para remover somente o atalho e o binário instalados pelo script:
+
+```bash
+rm -f ~/.local/share/applications/com.minelaucher.Launcher.desktop ~/.local/bin/minelaucher
+```
+
 ## Estrutura
 
 - `src/main.rs`: inicialização da aplicação.
