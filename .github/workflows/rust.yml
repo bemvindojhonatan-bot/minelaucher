@@ -2,9 +2,9 @@ name: Rust checks
 
 on:
   push:
-    branches: [main, teste]
+    branches: [main, teste, 'ai/**']
   pull_request:
-    branches: [main]
+    branches: [main, teste]
 
 permissions:
   contents: read
