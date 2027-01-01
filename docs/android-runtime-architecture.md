@@ -2,14 +2,25 @@
 
 ## Objetivo confirmado
 
-O MineLaucher será uma interface Linux nativa em Rust/GTK4. O Minecraft Bedrock será executado em um ambiente Android separado do processo da interface.
+O MineLaucher será uma aplicação Linux nativa em Rust/GTK4. O Minecraft Bedrock para Android será executado em um ambiente Android separado do processo da interface.
 
-O launcher não será um Android completo embutido no GTK. Ele deverá gerenciar um runtime externo, iniciado sob demanda e encerrado quando o Minecraft fechar. Não deve manter Android, serviços ou outros aplicativos rodando em segundo plano quando o jogo não estiver aberto.
+O launcher não será uma janela que apenas encaminha o usuário para outro launcher. Ele deverá possuir o gerenciamento do ciclo de vida do runtime e do jogo. O backend Android poderá ser um componente externo de baixo nível, mas sua interface de controle será integrada ao MineLaucher e não exigirá que outro aplicativo launcher esteja instalado.
+
+## Contrato de independência
+
+- A interface, configurações, perfis, logs e diagnóstico pertencem ao MineLaucher.
+- O MineLaucher controla a preparação, inicialização, monitoramento e encerramento da sessão Android escolhida.
+- Não exigir BedrockOnLinux, mcpelauncher-ui-qt ou qualquer outro launcher de terceiros.
+- Não abrir outro launcher como substituto da ação Jogar.
+- Não depender de diretórios privados ou dados internos de outro launcher.
+- Componentes e bibliotecas de runtime podem ser avaliados e reutilizados quando suas licenças permitirem, mas a aplicação não pode depender da interface ou do processo principal de outro launcher.
+- Detecção de instalações antigas é opcional e serve somente para diagnóstico; a ausência delas nunca pode bloquear o MineLaucher.
+- Nenhum backend será declarado funcional até que inicialização, autenticação oficial, execução do jogo e encerramento sejam testados.
 
 ## Separação de processos
 
 1. **MineLaucher (GTK/Rust):** interface, configurações, diagnóstico, downloads autorizados e estado do jogo.
-2. **Android Runtime Manager:** detecta, prepara, inicia, monitora e encerra o backend Android escolhido.
+2. **Android Runtime Manager:** componente controlado pelo MineLaucher que detecta, prepara, inicia, monitora e encerra o backend Android escolhido.
 3. **Minecraft para Android:** instalado pelo próprio usuário por um canal oficial compatível, com a conta e licença verificadas pelo Google Play.
 
 A interface GTK não deve bloquear enquanto o runtime inicializa. A comunicação entre launcher e gerenciador deverá usar IPC local com mensagens tipadas e limites de tempo. O gerenciador precisa manter o PID/grupo de processos que iniciou para encerrar somente os processos pertencentes à sessão do jogo.
@@ -24,14 +35,14 @@ O runtime deve ser modular, permitindo mais de um backend sem amarrar a interfac
 | Waydroid | Integração Linux por container e suporte a componentes Android mais completos | Exige Wayland e Binder; imagem de sistema e consumo real precisam ser avaliados |
 | Android Emulator (SDK oficial) | Imagens oficiais e opção de imagem com Google Play quando disponível | Potencialmente mais pesado; exige KVM/recursos gráficos adequados e testes de desempenho |
 
-A prioridade de investigação é **ACL**, sem declará-lo backend funcional. A ausência de Binder/IPC é um risco importante para jogos e serviços Android; não presumir que o Bedrock inicia apenas porque um APK simples abre. A avaliação detalhada está em [docs/acl-evaluation.md](acl-evaluation.md).
+A prioridade de investigação é ACL, sem declará-lo backend funcional. A ausência de Binder/IPC é um risco importante para jogos e serviços Android; não presumir que o Bedrock inicia apenas porque um APK simples abre. A avaliação detalhada está em docs/acl-evaluation.md.
 
 Nenhum backend está aprovado como padrão ainda. A escolha depende de testes reais e de uma matriz de compatibilidade por distribuição, kernel, sessão gráfica, CPU e GPU. O ACL é apenas o primeiro candidato a investigar, não uma escolha definitiva. Não assumir que qualquer backend funciona em toda instalação Linux.
 
 ## Regras de inicialização e encerramento
 
 - Não iniciar Android automaticamente ao abrir o MineLaucher.
-- Iniciar o backend somente após o usuário solicitar **Jogar** e o diagnóstico confirmar os requisitos.
+- Iniciar o backend somente após o usuário solicitar Jogar e o diagnóstico confirmar os requisitos.
 - Abrir apenas o Minecraft, não uma sessão de uso geral para vários aplicativos.
 - Monitorar o processo do jogo e detectar encerramento, falha ou timeout.
 - Ao fechar o jogo, encerrar a sessão Android criada pelo launcher e confirmar que os processos iniciados por essa sessão terminaram.
