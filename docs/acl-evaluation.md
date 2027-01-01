@@ -8,6 +8,21 @@ O ACL é o primeiro candidato leve que o MineLaucher vai investigar. Ele não in
 
 Projeto: https://github.com/reveny/Android-Compatibility-Layer
 
+## Distribuição e comandos documentados
+
+O README do ACL descreve um bundle Linux x86-64 com o runtime e recursos necessários. O exemplo de uso do bundle é:
+
+```bash
+tar xzf acl-0.1.0-linux-x86_64.tar.gz
+cd acl-0.1.0-linux-x86_64
+./bin/acl --help
+./bin/acl caminho/para/app.apk
+```
+
+A CLI documentada também inclui `--install`, `--launch`, `--uninstall` e `--list`. O comando executável é fornecido dentro do bundle em `bin/acl`; não é um pacote Android nem uma ferramenta já presente no Debian por padrão.
+
+Para compilar da fonte, o README lista Clang, CMake 3.28+, Ninja, LLVM 19+ com headers, FreeType, HarfBuzz, SQLite, libpng, libjpeg, libwebp, Wayland e libxkbcommon. O script de preparação também baixa/constrói componentes AOSP/ART. Portanto, compilar localmente pode consumir bastante espaço e tempo. A distribuição descrita é um bundle, não uma pequena biblioteca isolada.
+
 ## O que o projeto declara suportar
 
 - Linux x86-64 com sessão Wayland.
@@ -50,7 +65,7 @@ Esses dados são apenas inventário do host. Não comprovam compatibilidade do A
 ## Plano de validação
 
 1. Auditar licença, dependências, instruções de build e segurança do ACL.
-2. Verificar se o ACL continua ativo e se há releases reproduzíveis.
+2. Verificar se o ACL continua ativo e se há releases reproduzíveis; preferir o bundle oficial x86-64 para evitar compilar ART/AOSP no notebook.
 3. Validar o caminho gráfico Wayland sem instalar ou iniciar Waydroid.
 4. Compilar/testar o ACL em ambiente isolado, se os requisitos forem viáveis.
 5. Executar primeiro um APK de teste não sensível e observar logs, serviços e bibliotecas exigidos.
