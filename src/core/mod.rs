@@ -8,6 +8,7 @@ pub mod file_manager;
 pub mod game_manager;
 pub mod installation;
 pub mod logger;
+pub mod mcpe_launcher;
 pub mod paths;
 pub mod runtime;
 pub mod storage;
