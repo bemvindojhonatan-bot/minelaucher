@@ -42,6 +42,7 @@ pub struct AndroidHostReport {
     pub disk_path: PathBuf,
     pub disk_available_mib: Option<u64>,
     pub checks: Vec<HostCheck>,
+    pub acl_binary: Option<PathBuf>,
     pub waydroid_binary: Option<PathBuf>,
     pub android_emulator_binary: Option<PathBuf>,
     pub adb_binary: Option<PathBuf>,
@@ -81,6 +82,10 @@ impl AndroidHostReport {
 
         output.push_str("\nBACKENDS DETECTADOS\n");
         output.push_str(&format!(
+            "ACL (experimental): {}\\n",
+            display_path(self.acl_binary.as_deref())
+        ));
+        output.push_str(&format!(
             "Waydroid: {}\n",
             display_path(self.waydroid_binary.as_deref())
         ));
@@ -116,6 +121,7 @@ pub fn inspect_host() -> AndroidHostReport {
     let binder_module_present = Path::new("/sys/module/binder_linux").exists()
         || Path::new("/sys/module/binder").exists();
 
+    let acl_binary = find_executable("acl");
     let waydroid_binary = find_executable("waydroid");
     let android_emulator_binary = find_executable("emulator");
     let adb_binary = find_executable("adb");
@@ -135,6 +141,21 @@ pub fn inspect_host() -> AndroidHostReport {
             "{}. A compatibilidade final depende da imagem Android e do backend.",
             architecture
         ),
+    });
+    checks.push(HostCheck {
+        name: "Android Compatibility Layer (ACL)",
+        status: if acl_binary.is_some() {
+            CheckStatus::Warning
+        } else {
+            CheckStatus::Missing
+        },
+        detail: match &acl_binary {
+            Some(path) => format!(
+                "Executável encontrado em {}. Isso não comprova compatibilidade com APKs ou Minecraft. O ACL ainda é experimental, exige Wayland e lista Binder/IPC como ausente.",
+                path.display()
+            ),
+            None => "Executável 'acl' não encontrado no PATH. O ACL é apenas um candidato experimental; exige Wayland e ainda lista Binder/IPC como ausente.".to_string(),
+        },
     });
     checks.push(HostCheck {
         name: "Virtualização KVM",
@@ -219,6 +240,7 @@ pub fn inspect_host() -> AndroidHostReport {
         disk_path,
         disk_available_mib,
         checks,
+        acl_binary,
         waydroid_binary,
         android_emulator_binary,
         adb_binary,
@@ -378,6 +400,7 @@ mod tests {
             disk_path: PathBuf::from("/tmp"),
             disk_available_mib: Some(1024),
             checks: Vec::new(),
+            acl_binary: None,
             waydroid_binary: None,
             android_emulator_binary: None,
             adb_binary: None,
