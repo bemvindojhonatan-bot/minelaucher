@@ -13,7 +13,7 @@ Prioridade atual.
 - [x] Limite padrão de duas transferências simultâneas e fila de progresso limitada.
 - [ ] Corrigir e testar todos os avisos e problemas de interface.
 - [x] Criar diagnóstico Android somente leitura: CPU, virtualização, Binder/BinderFS, sessão gráfica, GPU, RAM, disco e ferramentas disponíveis.
-- [ ] Definir a matriz de compatibilidade e escolher o primeiro backend após testes reais.
+- [ ] Avaliar o ACL como primeiro candidato leve; confirmar Wayland, Binder/IPC, bibliotecas nativas e compatibilidade real do Bedrock.\n- [ ] Definir a matriz de compatibilidade e escolher o primeiro backend somente após testes reais.
 - [ ] Criar a interface modular do Android Runtime Manager e testes com backend simulado.
 - [ ] Implementar preparação/instalação do backend por fontes oficiais, com consentimento e sem alterações silenciosas no sistema.
 - [ ] Implementar inicialização sob demanda, abertura do Minecraft, monitoramento do processo e encerramento limpo.
