@@ -25,11 +25,11 @@ impl McpeLauncherReport {
     pub fn format_text(&self) -> String {
         match &self.ui_executable {
             Some(path) => format!(
-                "mcpelauncher encontrado: {}\n                 O executável foi localizado, mas o MineLaucher ainda não validou a                  compatibilidade com a versão do Bedrock instalada.\n                 Nenhum processo foi iniciado.",
+                "mcpelauncher encontrado: {}\nO executável foi localizado, mas o MineLaucher ainda não validou a compatibilidade com a versão do Bedrock instalada.\nNenhum processo foi iniciado.",
                 path.display()
             ),
             None => format!(
-                "{UI_EXECUTABLE} não foi encontrado no PATH.\n                 O MineLaucher ainda não instalou nem iniciou o mcpelauncher."
+                "{UI_EXECUTABLE} não foi encontrado no PATH.\nO MineLaucher ainda não instalou nem iniciou o mcpelauncher."
             ),
         }
     }
@@ -84,11 +84,24 @@ mod tests {
     }
 
     #[test]
-    fn ignores_missing_or_non_executable_candidates() {
+    fn ignores_missing_and_non_executable_candidates() {
         assert_eq!(
             find_executable_in_path(UI_EXECUTABLE, OsStr::new("")),
             None
         );
+
+        let base = env::temp_dir().join(format!(
+            "minelaucher-mcpe-noexec-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&base).unwrap();
+        let candidate = base.join(UI_EXECUTABLE);
+        std::fs::write(&candidate, b"not executable").unwrap();
+
+        let path = env::join_paths([base.as_os_str()]).unwrap();
+        assert_eq!(find_executable_in_path(UI_EXECUTABLE, &path), None);
+
+        let _ = std::fs::remove_dir_all(base);
     }
 
     #[test]
