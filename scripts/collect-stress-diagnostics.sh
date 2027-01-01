@@ -16,9 +16,9 @@ printf 'Sessão: %s / DISPLAY=%s / WAYLAND_DISPLAY=%s\n' "${XDG_SESSION_TYPE:-de
 
 section "JANELAS ABERTAS"
 if have wmctrl; then
-  wmctrl -lpG
+  wmctrl -lpG 2>&1 || echo "wmctrl não conseguiu consultar o display atual."
 elif have xwininfo; then
-  xwininfo -root -tree 2>&1
+  xwininfo -root -tree 2>&1 || echo "xwininfo não conseguiu consultar o display atual."
 else
   echo "wmctrl/xwininfo não encontrados; lista de janelas indisponível."
 fi
