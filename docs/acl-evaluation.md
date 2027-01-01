@@ -1,0 +1,72 @@
+# Avaliação técnica — Android Compatibility Layer (ACL)
+
+## Resumo
+
+O ACL é o primeiro candidato leve que o MineLaucher vai investigar. Ele não inicializa uma imagem Android completa nem usa uma VM ou container: executa bytecode DEX com uma build host do Android Runtime (ART), implementa partes do framework Android no Linux e traduz bibliotecas nativas ARM64 para x86-64 com LLVM.
+
+**Status no MineLaucher: candidato experimental; não integrado, não instalado e não testado com Minecraft Bedrock.**
+
+Projeto: https://github.com/reveny/Android-Compatibility-Layer
+
+## O que o projeto declara suportar
+
+- Linux x86-64 com sessão Wayland.
+- APKs com ABI arm64-v8a ou x86_64.
+- Vulkan ou OpenGL ES.
+- Instalação e execução de APKs, atividades, serviços, broadcasts, SQLite, áudio e entrada por toque.
+
+O projeto se declara em estágio muito inicial e alerta que o suporte a aplicativos é limitado.
+
+## Bloqueadores e riscos
+
+O README do ACL lista como ausentes:
+
+- Binder e IPC Android.
+- SystemUI e interface de permissões.
+- WebView e MediaCodec.
+- Decodificação de vídeo por hardware.
+- Suporte a bibliotecas ARM de 32 bits.
+- Sensores, GPS, câmera e outros serviços.
+
+A ausência de Binder/IPC é o maior risco inicial: componentes Android podem depender desses mecanismos. Não sabemos se o Minecraft Bedrock, seu fluxo de autenticação ou os componentes necessários do Google Play funcionarão sem eles. Abrir um APK simples não é evidência suficiente.
+
+O ACL documenta apenas Wayland. O computador de desenvolvimento usa X11; portanto, seria necessário testar uma sessão Wayland aninhada ou uma sessão Wayland separada. Isso não exige instalar Waydroid.
+
+## Compatibilidade observada no computador de desenvolvimento
+
+| Item | Resultado observado |
+|---|---|
+| CPU | x86-64, Intel Core i5-4300M |
+| GPU | Intel HD Graphics 4600 |
+| OpenGL | 4.6 via Mesa, renderização acelerada detectada |
+| Vulkan Intel | API 1.2.305; suporte Haswell incompleto |
+| Sessão gráfica | X11 |
+| Weston/Cage | Não encontrados no diagnóstico |
+| RAM | Aproximadamente 7,5 GiB instalados |
+| KVM | Dispositivo disponível; não é requisito documentado do ACL |
+
+Esses dados são apenas inventário do host. Não comprovam compatibilidade do ACL nem desempenho do jogo. A versão OpenGL reportada não confirma, sozinha, que todos os recursos OpenGL ES exigidos pelo ACL estejam disponíveis.
+
+## Plano de validação
+
+1. Auditar licença, dependências, instruções de build e segurança do ACL.
+2. Verificar se o ACL continua ativo e se há releases reproduzíveis.
+3. Validar o caminho gráfico Wayland sem instalar ou iniciar Waydroid.
+4. Compilar/testar o ACL em ambiente isolado, se os requisitos forem viáveis.
+5. Executar primeiro um APK de teste não sensível e observar logs, serviços e bibliotecas exigidos.
+6. Só então avaliar o Minecraft, usando instalação e autenticação oficiais, sem extrair APKs protegidos ou contornar licenças.
+7. Se Binder/IPC ou serviços ausentes forem necessários, registrar o bloqueio e comparar outra arquitetura.
+
+## Regras do MineLaucher
+
+- ACL não será apresentado como funcional até passar pelos testes.
+- Nenhum runtime será instalado automaticamente.
+- Nenhuma senha Google será solicitada ou armazenada.
+- O launcher não redistribuirá Minecraft nem imagens Android proprietárias.
+- O runtime deve iniciar sob demanda e encerrar apenas os processos que a própria sessão iniciou.
+- Waydroid permanece fora do caminho principal e só será reconsiderado após avaliação explícita das alternativas mais leves.
+
+## Fontes
+
+- ACL — README e lista de funcionalidades/limitações: https://github.com/reveny/Android-Compatibility-Layer
+- Documentação Wayland do ACL: seção Supported e Building and Installation no README do projeto.
