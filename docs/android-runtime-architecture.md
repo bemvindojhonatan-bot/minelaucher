@@ -20,9 +20,11 @@ O runtime deve ser modular, permitindo mais de um backend sem amarrar a interfac
 
 | Backend | Vantagens | Limitações a validar |
 |---|---|---|
-| Waydroid | Integração com Linux e execução em container | Binder/BinderFS, sessão Wayland, suporte gráfico, arquitetura e disponibilidade de Google Play |
-| Android Emulator (SDK oficial) | Imagens oficiais e opção de imagem com Google Play quando disponível | Consumo de RAM/CPU, aceleração KVM, desempenho 3D e experiência de jogo |
-| Outro backend compatível | Mantém possibilidade de expansão | Só entra após auditoria de licença, segurança e testes |
+| Android Compatibility Layer (ACL) | Executa APKs diretamente no Linux, sem imagem Android completa; ART no host e tradução ARM64 → x86-64 | Projeto muito inicial; exige Wayland; Binder/IPC não implementado; compatibilidade do Bedrock e Google Play desconhecida |
+| Waydroid | Integração Linux por container e suporte a componentes Android mais completos | Exige Wayland e Binder; imagem de sistema e consumo real precisam ser avaliados |
+| Android Emulator (SDK oficial) | Imagens oficiais e opção de imagem com Google Play quando disponível | Potencialmente mais pesado; exige KVM/recursos gráficos adequados e testes de desempenho |
+
+A prioridade de investigação é **ACL**, sem declará-lo backend funcional. A ausência de Binder/IPC é um risco importante para jogos e serviços Android; não presumir que o Bedrock inicia apenas porque um APK simples abre. A avaliação detalhada está em [docs/acl-evaluation.md](acl-evaluation.md).
 
 Nenhum backend está aprovado como padrão ainda. A escolha depende de testes reais e de uma matriz de compatibilidade por distribuição, kernel, sessão gráfica, CPU e GPU. O ACL é apenas o primeiro candidato a investigar, não uma escolha definitiva. Não assumir que qualquer backend funciona em toda instalação Linux.
 
@@ -55,6 +57,10 @@ Antes de oferecer a instalação, verificar e exibir separadamente:
 - Dependências do backend e permissões necessárias.
 
 Um módulo Binder presente no disco não significa que esteja carregado, que os dispositivos estejam disponíveis ou que o backend esteja funcional. Um diagnóstico deve testar cada etapa e nunca carregar módulos, alterar permissões ou instalar pacotes sem confirmação explícita.
+
+## Ambiente de desenvolvimento já observado
+
+No computador de teste foi observado Linux x86-64 em sessão X11, Intel HD Graphics 4600, OpenGL acelerado, Vulkan Intel 1.2 com suporte Haswell incompleto e ausência de Weston/Cage no momento do diagnóstico. O ACL documenta suporte somente a Wayland; portanto, o ambiente gráfico atual ainda não atende ao requisito declarado. Não foi instalado nem iniciado nenhum runtime durante a avaliação.
 
 ## Estado atual
 
