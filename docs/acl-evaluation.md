@@ -23,6 +23,17 @@ A CLI documentada também inclui `--install`, `--launch`, `--uninstall` e `--lis
 
 Para compilar da fonte, o README lista Clang, CMake 3.28+, Ninja, LLVM 19+ com headers, FreeType, HarfBuzz, SQLite, libpng, libjpeg, libwebp, Wayland e libxkbcommon. O script de preparação também baixa/constrói componentes AOSP/ART. Portanto, compilar localmente pode consumir bastante espaço e tempo. A distribuição descrita é um bundle, não uma pequena biblioteca isolada.
 
+## Situação do bundle publicado
+
+A release pública consultada é a **v1.0.0**, publicada em 20/10/2026. O arquivo x86-64 tem 192.373.233 bytes (aproximadamente 183,5 MiB), acompanhado de checksum SHA-256.
+
+**Não usar esse bundle como base de integração ainda.** A issue [#2](https://github.com/reveny/Android-Compatibility-Layer/issues/2) informa que o `framework.jar` da v1.0.0 não contém `android.os.BaseBundle`, causando falha de bootstrap em apps que fazem o cast de `Bundle` para `BaseBundle`. A issue indica que a correção chegou à branch `main` em 22/10/2026, dois dias depois da release, mas não havia uma nova release com o binário corrigido no momento desta avaliação.
+
+Isso muda a estratégia: não baixar automaticamente a v1.0.0. Primeiro verificar se o mantenedor publica uma release corrigida; alternativamente, avaliar uma compilação da branch principal em ambiente isolado. Compilar da fonte envolve ART/AOSP e várias dependências, então não é um passo leve para o notebook.
+
+- Release: https://github.com/reveny/Android-Compatibility-Layer/releases/tag/v1.0.0
+- Issue de compatibilidade: https://github.com/reveny/Android-Compatibility-Layer/issues/2
+
 ## O que o projeto declara suportar
 
 - Linux x86-64 com sessão Wayland.
