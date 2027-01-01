@@ -20,7 +20,7 @@ O runtime deve ser modular, permitindo mais de um backend sem amarrar a interfac
 
 | Backend | Vantagens | Limitações a validar |
 |---|---|---|
-| Android Compatibility Layer (ACL) | Executa APKs diretamente no Linux, sem imagem Android completa; ART no host e tradução ARM64 → x86-64 | Projeto muito inicial; exige Wayland; Binder/IPC não implementado; compatibilidade do Bedrock e Google Play desconhecida |
+| Android Compatibility Layer (ACL) | Executa APKs diretamente no Linux, sem imagem Android completa; ART no host e tradução ARM64 → x86-64 | Projeto muito inicial; exige Wayland; Binder/IPC não implementado; bundle inclui runtime; compatibilidade do Bedrock e Google Play desconhecida |
 | Waydroid | Integração Linux por container e suporte a componentes Android mais completos | Exige Wayland e Binder; imagem de sistema e consumo real precisam ser avaliados |
 | Android Emulator (SDK oficial) | Imagens oficiais e opção de imagem com Google Play quando disponível | Potencialmente mais pesado; exige KVM/recursos gráficos adequados e testes de desempenho |
 
