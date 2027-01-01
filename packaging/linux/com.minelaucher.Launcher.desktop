@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=MineLaucher
+GenericName=Minecraft Launcher
+Comment=Launcher nativo de Minecraft Bedrock para Linux
+Exec=minelaucher
+TryExec=minelaucher
+Icon=applications-games
+Terminal=false
+Categories=Game;Utility;
+StartupNotify=true
