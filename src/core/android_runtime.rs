@@ -82,7 +82,7 @@ impl AndroidHostReport {
 
         output.push_str("\nBACKENDS DETECTADOS\n");
         output.push_str(&format!(
-            "ACL (experimental): {}\\n",
+            "ACL (experimental): {}\n",
             display_path(self.acl_binary.as_deref())
         ));
         output.push_str(&format!(
