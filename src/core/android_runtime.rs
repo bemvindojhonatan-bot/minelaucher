@@ -47,6 +47,7 @@ pub struct AndroidHostReport {
     pub android_emulator_binary: Option<PathBuf>,
     pub adb_binary: Option<PathBuf>,
     pub nested_wayland_binary: Option<PathBuf>,
+    pub cage_binary: Option<PathBuf>,
 }
 
 impl AndroidHostReport {
@@ -101,6 +102,10 @@ impl AndroidHostReport {
             "Weston: {}\n",
             display_path(self.nested_wayland_binary.as_deref())
         ));
+        output.push_str(&format!(
+            "Cage: {}\n",
+            display_path(self.cage_binary.as_deref())
+        ));
         output.push_str(
             "\nEste relatório é somente diagnóstico. Nenhum backend foi iniciado ou aprovado automaticamente.\n",
         );
@@ -126,6 +131,7 @@ pub fn inspect_host() -> AndroidHostReport {
     let android_emulator_binary = find_executable("emulator");
     let adb_binary = find_executable("adb");
     let nested_wayland_binary = find_executable("weston");
+    let cage_binary = find_executable("cage");
 
     let wayland_session = session_type.eq_ignore_ascii_case("wayland");
     let vulkan_icd_available = vulkan_icd_available();
@@ -245,6 +251,7 @@ pub fn inspect_host() -> AndroidHostReport {
         android_emulator_binary,
         adb_binary,
         nested_wayland_binary,
+        cage_binary,
     }
 }
 
@@ -405,6 +412,7 @@ mod tests {
             android_emulator_binary: None,
             adb_binary: None,
             nested_wayland_binary: None,
+            cage_binary: None,
         };
         assert!(report.format_text().contains("Nenhum backend foi iniciado ou aprovado"));
     }
