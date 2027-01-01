@@ -24,7 +24,7 @@ O runtime deve ser modular, permitindo mais de um backend sem amarrar a interfac
 | Android Emulator (SDK oficial) | Imagens oficiais e opção de imagem com Google Play quando disponível | Consumo de RAM/CPU, aceleração KVM, desempenho 3D e experiência de jogo |
 | Outro backend compatível | Mantém possibilidade de expansão | Só entra após auditoria de licença, segurança e testes |
 
-Nenhum backend está aprovado como padrão ainda. A escolha depende de testes reais e de uma matriz de compatibilidade por distribuição, kernel, sessão gráfica, CPU e GPU. Não assumir que Waydroid funciona em toda instalação Linux, especialmente em sessões X11.
+Nenhum backend está aprovado como padrão ainda. A escolha depende de testes reais e de uma matriz de compatibilidade por distribuição, kernel, sessão gráfica, CPU e GPU. O ACL é apenas o primeiro candidato a investigar, não uma escolha definitiva. Não assumir que qualquer backend funciona em toda instalação Linux.
 
 ## Regras de inicialização e encerramento
 
